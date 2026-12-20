@@ -300,6 +300,9 @@ function awd_gi_category( $kw, $title, $default ) {
 function awd_gi_summary( $e, $when, $where, $kw ) {
 	$type  = ! empty( $e['type'] ) ? $e['type'] : '';
 	$date  = $when['start']->format( 'l j F Y' ) . ( $when['allday'] ? '' : ', ' . $when['start']->format( 'g:i a' ) );
+	if ( ! $when['allday'] && ! empty( $when['end'] ) && $when['end'] > $when['start'] ) {
+		$date .= $when['end']->format( 'Ymd' ) === $when['start']->format( 'Ymd' ) ? ' – ' . $when['end']->format( 'g:i a' ) : ' – ' . $when['end']->format( 'l j F Y, g:i a' );
+	}
 	$venue = ! empty( $e['venue']['name'] ) ? $e['venue']['name'] : $where;
 	$p1    = sprintf(
 		'<strong>%s</strong> is %s%s on %s.',
@@ -308,10 +311,66 @@ function awd_gi_summary( $e, $when, $where, $kw ) {
 		$venue ? ' at ' . esc_html( $venue ) : '',
 		esc_html( $date )
 	);
-	$p2    = 'The event is run by an independent organiser. Use the <em>Book / more info</em> button to see the full programme, price and booking on the organiser\'s own page — and check the details there before you travel.';
-	$src   = ! empty( $e['ticket_info'][0]['source'] ) ? $e['ticket_info'][0]['source'] : '';
-	$p3    = 'Are you the organiser? <a href="/add-events/">Add your events to Awenly Circle</a> or <a href="/contact/">contact us</a> to update or remove this listing.';
-	return '<p>' . $p1 . '</p><p>' . $p2 . '</p>' . ( $src ? '<p><small>Listing found via Google events · tickets on ' . esc_html( $src ) . '</small></p>' : '' ) . '<p>' . $p3 . '</p>';
+	$out = '<p>' . $p1 . '</p>';
+
+	// The organiser's own description, as Google shows it.
+	$desc = trim( html_entity_decode( wp_strip_all_tags( (string) ( $e['description'] ?? '' ) ), ENT_QUOTES, 'UTF-8' ) );
+	$desc = preg_replace( '/\s*(\.\.\.|…)$/u', '…', $desc );
+	if ( mb_strlen( $desc ) >= 40 && false === stripos( $desc, $e['title'] . ' is a' ) ) {
+		$out .= '<p><strong>About this event:</strong> ' . esc_html( $desc ) . '</p>';
+	}
+
+	// Where: the full address Google gives (venue, street, town).
+	$addr = array_filter( array_map( 'trim', (array) ( $e['address'] ?? array() ) ) );
+	if ( $addr ) {
+		$out .= '<p><strong>Where:</strong> ' . esc_html( implode( ', ', array_unique( $addr ) ) ) . '</p>';
+	}
+
+	// Tickets and information: the organiser's or ticket sites, not a Google search.
+	$srcs = array();
+	foreach ( (array) ( $e['ticket_info'] ?? array() ) as $t ) {
+		if ( ! empty( $t['source'] ) && ! empty( $t['link'] ) && false === strpos( $t['link'], 'google.' ) ) {
+			$srcs[ $t['source'] ] = $t['source'];
+		}
+	}
+	if ( ! empty( $e['price'] ) ) {
+		$out .= '<p><strong>Price:</strong> ' . esc_html( $e['price'] ) . '</p>';
+	}
+	if ( $srcs ) {
+		$out .= '<p><strong>Tickets and details:</strong> ' . esc_html( implode( ', ', array_slice( $srcs, 0, 4 ) ) ) . ' (use the Book / more info button).</p>';
+	}
+
+	// What to expect: a short, general note about this kind of event.
+	$topic = awd_gi_topic_text( strtolower( $type . ' ' . $e['title'] . ' ' . $kw ) );
+	if ( $topic ) {
+		$out .= '<p><strong>What to expect:</strong> ' . esc_html( $topic ) . '</p>';
+	}
+
+	$p2      = 'The event is run by an independent organiser. Use the <em>Book / more info</em> button to see the full programme, price and booking on the organiser\'s own page — and check the details there before you travel.';
+	$p3      = 'Are you the organiser? <a href="/add-events/">Add your events to Awenly Circle</a> or <a href="/contact/">contact us</a> to update or remove this listing.';
+	return $out . '<p>' . $p2 . '</p><p>' . $p3 . '</p>';
+}
+
+/** A short, neutral description of the kind of event, chosen from the type, title and search keyword. */
+function awd_gi_topic_text( $text ) {
+	$topics = array(
+		'/sound bath|sound healing|sound journey|gong|singing bowl|harp|crystal bowl|sonic/' => 'Sound baths and sound journeys are usually done lying down or seated, eyes closed, while the facilitator plays instruments such as gongs, singing bowls or harp. Many people find the sound helps the body relax and the mind settle. Bring something comfortable to lie on, a blanket and a pillow unless the organiser provides them, and wear warm, loose clothing.',
+		'/breathwork|breath work|holotropic|pranayama/' => 'A breathwork session guides you through breathing patterns, often with music, followed by a period of rest. People come for relaxation, stress relief and emotional release. Sessions suit most people, but anyone who is pregnant or has heart, blood pressure or mental health conditions should check with the organiser first.',
+		'/reiki|energy healing|pranic|healing circle|healing share/' => 'Reiki and energy healing sessions are gentle and hands-off or light-touch: you rest fully clothed while the practitioner works with the body\'s energy. Group events often include a short talk, a meditation and time for questions. No experience is needed.',
+		'/retreat/' => 'A retreat gives you time away from daily routine, usually combining practices such as yoga, meditation or walks in nature with rest, good food and quiet time. Check with the organiser what is included — accommodation, meals, what to bring — and the level of experience expected.',
+		'/yoga|vinyasa|hatha|yin\b|kundalini|asana/' => 'Yoga classes combine movement, breathing and relaxation, and most are open to beginners unless stated otherwise. Wear comfortable clothing and bring a mat and water if you have them; tell the teacher about any injuries before the class starts.',
+		'/tai chi|qigong|qi gong/' => 'Tai chi and qigong use slow, flowing movements with relaxed breathing. They are gentle on the joints and suitable for most ages and fitness levels. Wear loose clothing and flat, comfortable shoes.',
+		'/meditation|mindful|mindfulness|buddhist|dharma|heartfulness/' => 'Meditation and mindfulness sessions usually include guided practice, some silent sitting and often a short talk. You can sit on a chair or a cushion, and no previous experience is needed. Arrive a few minutes early so the session can start quietly.',
+		'/cacao|ceremony|shaman|drum|moon|solstice|equinox/' => 'Ceremonies and circles bring a group together for ritual, intention setting, music or meditation, often marking a full or new moon or a seasonal festival. Expect a welcoming, informal atmosphere; the organiser will explain each part as you go.',
+		'/dance|ecstatic|5rhythms|movement/' => 'Conscious and ecstatic dance events are free-form: you move to music in your own way, without steps to learn and usually without alcohol or talking on the dance floor. Wear comfortable clothes and bring water.',
+		'/workshop|course|training|class/' => 'This is a guided, practical session where you learn and practise with the facilitator and a small group. Check the organiser\'s page for the full programme, what to bring and whether any experience is needed.',
+	);
+	foreach ( $topics as $re => $t ) {
+		if ( preg_match( $re, $text ) ) {
+			return $t;
+		}
+	}
+	return '';
 }
 
 function awd_gi_link( $e ) {
@@ -800,3 +859,90 @@ add_action( 'awd_gimport_once', function () {
 	awd_gi_run( false );
 } );
 
+/* One-time (1.8.6): rebuild the text of imported events with the organiser's description, address and a "what to expect" note. */
+add_action( 'init', function () {
+	if ( ! post_type_exists( 'tribe_events' ) || (int) get_option( 'awd_gi_text_v' ) >= 1 || get_transient( 'awd_gi_text_lock' ) ) {
+		return;
+	}
+	set_transient( 'awd_gi_text_lock', 1, 10 * MINUTE_IN_SECONDS );
+	update_option( 'awd_gi_text_v', 1, false );
+	$tz   = wp_timezone();
+	$ids  = get_posts( array( 'post_type' => 'tribe_events', 'post_status' => array( 'publish', 'draft', 'future' ), 'fields' => 'ids', 'posts_per_page' => 500, 'meta_key' => '_awd_imported', 'meta_value' => 'google' ) );
+	$done = 0;
+	foreach ( $ids as $id ) {
+		$c = (string) get_post_field( 'post_content', $id );
+		if ( false === strpos( $c, 'run by an independent organiser' ) || false !== strpos( $c, 'What to expect:' ) || false !== strpos( $c, 'About this event:' ) ) {
+			continue; // Edited by hand or already rebuilt.
+		}
+		$raw = json_decode( (string) get_post_meta( $id, '_awd_import_raw', true ), true );
+		$sd  = get_post_meta( $id, '_EventStartDate', true );
+		if ( ! is_array( $raw ) || ! $sd ) {
+			continue;
+		}
+		try {
+			$start = new DateTimeImmutable( $sd, $tz );
+			$ed    = get_post_meta( $id, '_EventEndDate', true );
+			$end   = $ed ? new DateTimeImmutable( $ed, $tz ) : $start;
+		} catch ( Exception $ex ) {
+			continue;
+		}
+		$when         = array( 'start' => $start, 'end' => $end, 'allday' => 'yes' === get_post_meta( $id, '_EventAllDay', true ) );
+		$raw['title'] = $raw['title'] ?? get_the_title( $id );
+		$kw           = preg_replace( '/\s+in\s+.*$/i', '', (string) get_post_meta( $id, '_awd_import_query', true ) );
+		$text         = awd_gi_summary( $raw, $when, (string) get_post_meta( $id, '_awenly_event_location', true ), $kw );
+		if ( $text && $text !== $c ) {
+			wp_update_post( array( 'ID' => $id, 'post_content' => $text ) );
+			$done++;
+		}
+	}
+	update_option( 'awd_gi_text_done', $done, false );
+	delete_transient( 'awd_gi_text_lock' );
+}, 45 );
+
+/*
+ * Focus keyword for events, so Rank Math can score them: the main part of the title ("Sound Bath" from
+ * "Sound Bath – A Moment of Calm"). Set when an event is saved or imported, only if it has none, and once
+ * for the events already on the site.
+ */
+function awd_event_keyword( $title ) {
+	$t = trim( html_entity_decode( wp_strip_all_tags( (string) $title ), ENT_QUOTES, 'UTF-8' ) );
+	$t = preg_split( '/\s[|–—-]\s|\s*[|:(]\s*/u', $t )[0];
+	$c = preg_split( '/\s*,\s*/u', $t )[0];
+	if ( count( preg_split( '/\s+/u', trim( $c ) ) ) >= 2 ) {
+		$t = $c;
+	}
+	$t = trim( preg_replace( '/\s+/u', ' ', $t ), " \t-–—.!" );
+	$w = preg_split( '/\s+/u', $t );
+	if ( count( $w ) > 6 ) {
+		$w = array_slice( $w, 0, 6 );
+	}
+	while ( count( $w ) > 2 && preg_match( '/^(with|and|for|the|at|in|of|on|to|by|a|an|&|&amp;)$/i', end( $w ) ) ) {
+		array_pop( $w );
+	}
+	$t = implode( ' ', $w );
+	return function_exists( 'mb_strtolower' ) ? mb_strtolower( $t ) : strtolower( $t );
+}
+
+add_action( 'save_post_tribe_events', 'awd_event_set_keyword', 20, 2 );
+function awd_event_set_keyword( $post_id, $post ) {
+	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || ! in_array( $post->post_status, array( 'publish', 'future', 'pending', 'draft' ), true ) ) {
+		return;
+	}
+	if ( get_post_meta( $post_id, 'rank_math_focus_keyword', true ) ) {
+		return;
+	}
+	$kw = awd_event_keyword( $post->post_title );
+	if ( strlen( $kw ) >= 3 ) {
+		update_post_meta( $post_id, 'rank_math_focus_keyword', $kw );
+	}
+}
+
+add_action( 'init', function () {
+	if ( get_option( 'awd_event_kw_v1' ) || ! post_type_exists( 'tribe_events' ) ) {
+		return;
+	}
+	update_option( 'awd_event_kw_v1', time(), false );
+	foreach ( get_posts( array( 'post_type' => 'tribe_events', 'post_status' => array( 'publish', 'future' ), 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {
+		awd_event_set_keyword( $id, get_post( $id ) );
+	}
+}, 50 );
