@@ -75,7 +75,10 @@ add_action( 'wp_footer', function () {
 	(function () {
 		var REG = {
 			uk: { label: 'UK & Ireland', b: [[49.8, -10.8], [59.2, 2.0]] },
+			eu: { label: 'Europe', b: [[34.5, -25.0], [71.5, 45.0]] },
 			us: { label: 'USA', b: [[24.5, -125], [49.5, -66.5]] },
+			tx: { label: 'Texas', b: [[25.8, -106.7], [36.5, -93.5]] },
+			ca: { label: 'Canada', b: [[41.6, -141.0], [70.0, -52.0]] },
 			all: { label: 'All regions', b: null }
 		};
 		function markers(map) {
