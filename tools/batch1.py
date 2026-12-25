@@ -251,6 +251,14 @@ CITY = {
  'Northern Ireland': "Outside Belfast, Northern Ireland's countryside is home to a number of quieter holistic centres and retreats, ideal if you want time away as well as a treatment.",
  'Brooklyn': "New York has one of the largest wellbeing communities in the world, and Brooklyn in particular is known for independent studios mixing yoga, meditation and sound.",
  'New York': "New York has one of the largest wellbeing communities in the world, with meditation studios, yoga spaces and holistic clinics across Manhattan and Brooklyn.",
+ 'Brighton': "Brighton and Hove have one of the liveliest wellbeing scenes on the south coast, with meditation centres, yoga studios and holistic practitioners close to the seafront and the North Laine.",
+ 'London': "London has a huge holistic health community, from meditation centres and sound healing studios to yoga spaces and natural health clinics in every borough.",
+ 'Manchester': "Manchester has a growing community of meditation centres, yoga studios and holistic practitioners, from the city centre to Chorlton and the southern suburbs.",
+ 'Canterbury': "Canterbury and the surrounding area of Kent have a friendly community of meditation groups, yoga teachers and holistic practitioners.",
+ 'Reading': "Reading has a good choice of meditation classes, yoga studios and complementary therapists within easy reach of the town centre.",
+ 'Preston': "Preston and the wider Lancashire area offer a range of meditation classes, yoga studios and holistic practitioners.",
+ 'Limerick': "Limerick has a warm and growing wellbeing community, with yoga studios, meditation groups and holistic therapists in the city and across the county.",
+ 'Pocklington': "The countryside around Pocklington and York is home to retreat centres and wellbeing venues ideal for slowing down.",
  'Houston': "Houston is a large and diverse city with a growing community of meditation centres, yoga studios and holistic practitioners, from the Heights and Montrose to the suburbs.",
  'Toronto': "Toronto has one of Canada's biggest holistic health communities, with wellness centres, yoga studios and natural health clinics in neighbourhoods across the city.",
  'Austin': "Austin has a strong culture of holistic health, with acupuncture clinics, yoga studios and integrative centres spread from downtown to the northern and western suburbs.",
@@ -278,7 +286,7 @@ CITY = {
  'Liverpool': "Liverpool's holistic scene ranges from the Georgian Quarter and Rodney Street to south Liverpool suburbs such as Aigburth and Grassendale.",
 }
 def city_para(loc):
-    for k in ['Houston','Toronto','Denver','Bristol','San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
+    for k in ['Brighton','London','Manchester','Canterbury','Reading','Preston','Limerick','Pocklington','Houston','Toronto','Denver','Bristol','San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
         if (k in loc) if k!='Derry' else any(x.strip()=='Derry' for x in loc.split(',')):
             if k=='Northern Ireland' and 'Belfast' in loc: return CITY['Belfast']
             if k=='Northern Ireland' and any(x.strip()=='Derry' for x in loc.split(',')): return CITY['Derry']
@@ -323,7 +331,7 @@ CLOSE = ["Treatments, prices and opening times can change, so please contact the
 def short_city(loc):
     parts=[p.strip() for p in loc.split(',')]
     for p in parts:
-        if p in ('Houston','Toronto','San Diego','Boulder','Asheville','Seattle','Santa Fe','Nottingham','Sheffield','Newcastle upon Tyne','York','Oxford','Norwich','Derry','Exeter','Cambridge','Los Angeles','Sedona','Portland','Austin','Leeds','Birmingham','Glasgow','Belfast','Cardiff','Bath','Liverpool','New York','Brooklyn'):
+        if p in ('Brighton','London','Manchester','Canterbury','Reading','Preston','Limerick','Pocklington','Hove','Houston','Toronto','San Diego','Boulder','Asheville','Seattle','Santa Fe','Nottingham','Sheffield','Newcastle upon Tyne','York','Oxford','Norwich','Derry','Exeter','Cambridge','Los Angeles','Sedona','Portland','Austin','Leeds','Birmingham','Glasgow','Belfast','Cardiff','Bath','Liverpool','New York','Brooklyn'):
             return p
     return parts[-2] if len(parts)>1 else parts[0]
 
