@@ -42,7 +42,7 @@ add_action( 'init', function () {
 				'_awd_activity_posted'    => 'skipped-import',
 				'_awd_batch'              => 1,
 				'rank_math_title'         => $r['seo'] . ' %sep% %sitename%',
-				'rank_math_description'   => rtrim( wp_trim_words( $r['excerpt'], 26, '' ), '.' ) . '. Details, location and how to book on Awenly Circle.',
+				'rank_math_description'   => $r['desc'],
 				'rank_math_focus_keyword' => $r['kw'],
 			),
 		), true );

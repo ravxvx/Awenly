@@ -70,17 +70,63 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	?>
+	<style>.awr-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.awr-bar button{border:1px solid #d9ccf3;background:#fff;color:#3b2a6b;border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;cursor:pointer}.awr-bar button span{display:inline-block;margin-left:4px;padding:0 7px;border-radius:999px;background:#f1ebfc;font-size:12px}.awr-bar button.is-on{background:#5b2bb5;border-color:#5b2bb5;color:#fff}.awr-bar button.is-on span{background:#c8ec3f;color:#1d1537}</style>
 	<script>
 	(function () {
+		var REG = {
+			uk: { label: 'UK & Ireland', b: [[49.8, -10.8], [59.2, 2.0]] },
+			us: { label: 'USA', b: [[24.5, -125], [49.5, -66.5]] },
+			all: { label: 'All regions', b: null }
+		};
+		function markers(map) {
+			var pts = [];
+			map.eachLayer(function (l) { if (l instanceof L.Marker) { pts.push(l.getLatLng()); } });
+			return pts;
+		}
+		function inside(p, b) { return p.lat >= b[0][0] && p.lat <= b[1][0] && p.lng >= b[0][1] && p.lng <= b[1][1]; }
+		function show(el, key) {
+			var map = el._awdMap, pts = markers(map), r = REG[key];
+			map.invalidateSize();
+			var sel = r.b ? pts.filter(function (p) { return inside(p, r.b); }) : pts;
+			if (sel.length > 1) { map.fitBounds(L.latLngBounds(sel), { padding: [30, 30], maxZoom: 11 }); }
+			else if (sel.length === 1) { map.setView(sel[0], 10); }
+			else if (r.b) { map.fitBounds(r.b); }
+			var bar = el.previousElementSibling;
+			if (bar && bar.classList.contains('awr-bar')) {
+				bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-on', b.dataset.r === key); });
+			}
+			try { localStorage.setItem('awdRegion', key); } catch (e) {}
+		}
 		function refit() {
 			document.querySelectorAll('.awd-map').forEach(function (el) {
 				var map = el._awdMap;
 				if (!map || !window.L) { return; }
-				map.invalidateSize();
-				var pts = [];
-				map.eachLayer(function (l) { if (l instanceof L.Marker) { pts.push(l.getLatLng()); } });
-				if (pts.length > 1) { map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 11 }); }
-				else if (pts.length === 1) { map.setView(pts[0], el.classList.contains('awd-map--single') ? 12 : 9); }
+				var pts = markers(map);
+				if (el.classList.contains('awd-map--single') || pts.length < 2) {
+					map.invalidateSize();
+					if (pts.length > 1) { map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 11 }); }
+					else if (pts.length === 1) { map.setView(pts[0], el.classList.contains('awd-map--single') ? 12 : 9); }
+					return;
+				}
+				if (!el._awrBar) {
+					var bar = document.createElement('div');
+					bar.className = 'awr-bar';
+					Object.keys(REG).forEach(function (k) {
+						var n = REG[k].b ? pts.filter(function (p) { return inside(p, REG[k].b); }).length : pts.length;
+						if (REG[k].b && !n) { return; }
+						var b = document.createElement('button');
+						b.type = 'button'; b.dataset.r = k;
+						b.innerHTML = REG[k].label + ' <span>' + n + '</span>';
+						b.addEventListener('click', function () { show(el, k); });
+						bar.appendChild(b);
+					});
+					el.parentNode.insertBefore(bar, el);
+					el._awrBar = bar;
+				}
+				var key = 'uk';
+				try { key = localStorage.getItem('awdRegion') || 'uk'; } catch (e) {}
+				if (!REG[key]) { key = 'uk'; }
+				show(el, key);
 			});
 		}
 		window.addEventListener('load', function () { setTimeout(refit, 700); setTimeout(refit, 2000); });
@@ -125,3 +171,23 @@ add_action( 'init', function () {
 	}
 	update_option( 'awenly_fix_dots_v1', 1, false );
 }, 50 );
+
+/** One-time: cleaner SEO descriptions (no cut-off sentences) for imported batches. */
+add_action( 'init', function () {
+	if ( get_option( 'awenly_fix_desc_v2' ) || ! function_exists( 'awenly_listings_batch2' ) ) {
+		return;
+	}
+	global $wpdb;
+	foreach ( array_merge( awenly_listings_batch1(), awenly_listings_batch2() ) as $r ) {
+		$id = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'awenly_practitioner' AND post_title = %s AND post_status = 'publish' LIMIT 1", $r['name'] ) );
+		if ( $id ) {
+			update_post_meta( (int) $id, 'rank_math_description', $r['desc'] );
+		}
+	}
+	if ( function_exists( 'litespeed_purge_all' ) ) {
+		litespeed_purge_all();
+	} else {
+		do_action( 'litespeed_purge_all' );
+	}
+	update_option( 'awenly_fix_desc_v2', 1, false );
+}, 60 );

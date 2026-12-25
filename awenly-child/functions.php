@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AWENLY_CHILD_VERSION', '3.5.3' );
+define( 'AWENLY_CHILD_VERSION', '3.5.5' );
 define( 'AWENLY_CHILD_DIR', get_stylesheet_directory() );
 define( 'AWENLY_CHILD_URI', get_stylesheet_directory_uri() );
 
@@ -22,6 +22,7 @@ require_once AWENLY_CHILD_DIR . '/inc/unclaimed.php';
 require_once AWENLY_CHILD_DIR . '/inc/uk-centres-data.php';
 require_once AWENLY_CHILD_DIR . '/inc/directory-polish.php';
 require_once AWENLY_CHILD_DIR . '/inc/listings-batch1.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch2.php';
 
 /**
  * Styles: parent first, then Awenly on top (late priority so we win over BuddyBoss).

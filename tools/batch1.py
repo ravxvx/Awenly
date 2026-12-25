@@ -220,6 +220,12 @@ ROWS = [
 ("Woodlands Wellbeing Glasgow", "Woodlands, Glasgow, Scotland", 55.8700, -4.2780, "centre", C, "",
  None),
 ]
+import sys
+BATCH = int(sys.argv[1]) if len(sys.argv)>1 else 1
+if BATCH==2:
+    sys.path.insert(0,'/home/claude/awenly/tools')
+    from rows2_a import ROWS_A; from rows2_b import ROWS_B; from rows2_c import ROWS_C
+    ROWS = ROWS_A+ROWS_B+ROWS_C
 ROWS = [r for r in ROWS if r[7]]
 
 TERMS = {'centre':[1794,1786],'massage':[1801,1794],'acupuncture':[1800,1794],'sound':[1790,1789],
@@ -244,12 +250,28 @@ CITY = {
  'Oregon': "Portland has a long tradition of natural medicine, with many acupuncture clinics, naturopaths and integrative centres across its neighbourhoods.",
  'Cardiff': "Cardiff's wellbeing community is spread across Canton, Roath, Whitchurch and the city centre, with plenty of independent therapists and small clinics.",
  'Bath': "Bath, with its history as a spa city, has a long tradition of complementary health, and most clinics are within walking distance of the city centre.",
+ 'Nottingham': "Nottingham's wellbeing community spans the city centre, West Bridgford and Mapperley, and most venues are a short tram or bus ride away.",
+ 'Sheffield': "Sheffield, the greenest city in England, has a strong independent wellbeing scene, especially around Nether Edge, Sharrow and the south-west of the city.",
+ 'Newcastle': "Newcastle's holistic scene stretches from the city centre to Jesmond and out into the Northumberland countryside, with most venues close to the Metro.",
+ 'York': "York's historic centre and surrounding villages are home to many independent therapists and small clinics, ideal for combining a treatment with a day in the city.",
+ 'Colorado': "Boulder, at the foot of the Rocky Mountains, is known across the US for its outdoor lifestyle and long tradition of integrative and holistic health.",
+ 'North Carolina': "Asheville, in the Blue Ridge Mountains of Western North Carolina, has a long reputation as a destination for wellness retreats and natural healing.",
+ 'Oxford': "Oxford and the surrounding Oxfordshire towns have a long-established complementary health community, from Summertown and Headington to East Oxford.",
+ 'Norwich': "Norwich and the wider Norfolk area have a friendly holistic community, with clinics in the city centre and quieter therapy spaces out towards the Broads.",
+ 'Derry': "Derry, with its historic walled city centre, has a growing community of holistic therapists and wellbeing spaces on both sides of the Foyle.",
+ 'Washington': "Seattle has one of the strongest natural medicine communities in the US, with acupuncture clinics, yoga studios and holistic centres across its neighbourhoods.",
+ 'New Mexico': "Santa Fe has drawn healers and seekers for generations, and today it is home to many holistic centres, spas and retreat spaces among the high desert landscape.",
+ 'Exeter': "Exeter and the wider Devon area offer a relaxed holistic scene, from the city centre to the coast and countryside.",
+ 'Cambridge': "Cambridge has an active wellbeing community, with independent clinics around Mill Road and the city centre and more in the surrounding villages.",
+ 'San Diego': "San Diego's laid-back coastal lifestyle supports a large holistic community, from Ocean Beach and Point Loma to Mission Hills and North Park.",
  'Liverpool': "Liverpool's holistic scene ranges from the Georgian Quarter and Rodney Street to south Liverpool suburbs such as Aigburth and Grassendale.",
 }
 def city_para(loc):
-    for k in ['Brooklyn','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool']:
-        if k in loc:
+    for k in ['San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
+        if (k in loc) if k!='Derry' else any(x.strip()=='Derry' for x in loc.split(',')):
             if k=='Northern Ireland' and 'Belfast' in loc: return CITY['Belfast']
+            if k=='Northern Ireland' and any(x.strip()=='Derry' for x in loc.split(',')): return CITY['Derry']
+            if k=='Bath' and 'Bath, Somerset' not in loc and 'Bath, UK' not in loc and 'Weston, Bath' not in loc: continue
             return CITY[k]
     if 'Stirlingshire' in loc: return CITY['Glasgow']
     town = loc.split(',')[0]
@@ -290,7 +312,7 @@ CLOSE = ["Treatments, prices and opening times can change, so please contact the
 def short_city(loc):
     parts=[p.strip() for p in loc.split(',')]
     for p in parts:
-        if p in ('Los Angeles','Sedona','Portland','Austin','Leeds','Birmingham','Glasgow','Belfast','Cardiff','Bath','Liverpool','New York','Brooklyn'):
+        if p in ('San Diego','Boulder','Asheville','Seattle','Santa Fe','Nottingham','Sheffield','Newcastle upon Tyne','York','Oxford','Norwich','Derry','Exeter','Cambridge','Los Angeles','Sedona','Portland','Austin','Leeds','Birmingham','Glasgow','Belfast','Cardiff','Bath','Liverpool','New York','Brooklyn'):
             return p
     return parts[-2] if len(parts)>1 else parts[0]
 
@@ -304,8 +326,15 @@ for i,(name,loc,lat,lng,cat,typ,web,fact) in enumerate(ROWS):
     words=len(re.sub('<[^>]+>','',content).split())
     excerpt=re.split(r'(?<=\.)\s',fact)[0]
     seo=f"{name} – {LABEL[cat]} in {city}"
+    suf=' Details and how to book on Awenly Circle.'
+    base=excerpt.rstrip('.')+'.'
+    if len(base)+len(suf)<=158: desc=base+suf
+    elif len(base)<=158: desc=base
+    else:
+        cut=base[:150].rsplit(' ',1)[0].rstrip(',;:')
+        desc=cut+'…'
     out.append(dict(name=name,loc=loc,lat=f"{lat:.4f}",lng=f"{lng:.4f}",type=typ,web=web,terms=TERMS[cat],photo=PHOTO[cat],
-                    content=content,excerpt=excerpt,seo=seo,kw=f"{KW[cat]} {city}",words=words))
+                    content=content,excerpt=excerpt,seo=seo,desc=desc,kw=f"{KW[cat]} {city}",words=words))
 print(len(out), min(o['words'] for o in out), max(o['words'] for o in out))
 
 def php(v):
@@ -313,7 +342,8 @@ def php(v):
     return "'"+str(v).replace('\\','\\\\').replace("'","\\'")+"'"
 lines=["<?php","/**"," * One-time import of directory listings, batch 1 (UK, Northern Ireland, USA)."," * Business listings only, created from public business information, marked unclaimed."," */","defined( 'ABSPATH' ) || exit;","","function awenly_listings_batch1() {","\treturn array("]
 for o in out:
-    lines.append("\t\tarray( "+", ".join(f"'{k}' => {php(o[k])}" for k in ['name','loc','lat','lng','type','web','terms','photo','excerpt','seo','kw','content'])+" ),")
+    lines.append("\t\tarray( "+", ".join(f"'{k}' => {php(o[k])}" for k in ['name','loc','lat','lng','type','web','terms','photo','excerpt','seo','desc','kw','content'])+" ),")
 lines += ["\t);","}",""]
 lines.append(open('/home/claude/awenly/tools/batch_runner.php.txt').read())
-open('/home/claude/awenly/awenly-child/inc/listings-batch1.php','w').write("\n".join(lines))
+txt="\n".join(lines).replace('batch1','batch%d'%BATCH).replace('batch 1','batch %d'%BATCH).replace("'_awd_batch'              => 1","'_awd_batch'              => %d"%BATCH)
+open('/home/claude/awenly/awenly-child/inc/listings-batch%d.php'%BATCH,'w').write(txt)
