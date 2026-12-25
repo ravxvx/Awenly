@@ -12,7 +12,7 @@ function awenly_defaults() {
 		'social_facebook' => 'https://www.facebook.com/LinkInEvents.net',
 		'social_instagram'=> '',
 		'social_youtube'  => '',
-		'social_linkedin' => '',
+		'social_linkedin' => 'https://www.linkedin.com/company/awenlycircle/',
 		'join_url'        => home_url( '/register/' ),
 		'login_url'       => wp_login_url(),
 		'hero_image'      => '',
@@ -89,3 +89,22 @@ function awenly_social_icon( $network ) {
 		? '<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true" focusable="false">' . $paths[ $network ] . '</svg>'
 		: '';
 }
+
+/**
+ * LinkedIn: use the Awenly Circle company page when the Customizer field is empty,
+ * and replace the old LinkInEvents company link in the BuddyBoss theme options.
+ */
+add_filter( 'theme_mod_awenly_social_linkedin', function ( $v ) {
+	return $v ? $v : 'https://www.linkedin.com/company/awenlycircle/';
+} );
+add_filter( 'option_buddyboss_theme_options', function ( $o ) {
+	if ( ! is_array( $o ) ) {
+		return $o;
+	}
+	array_walk_recursive( $o, function ( &$v ) {
+		if ( is_string( $v ) && false !== strpos( $v, 'linkedin.com/company/73455990' ) ) {
+			$v = 'https://www.linkedin.com/company/awenlycircle/';
+		}
+	} );
+	return $o;
+} );
