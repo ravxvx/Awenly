@@ -226,6 +226,12 @@ if BATCH==2:
     sys.path.insert(0,'/home/claude/awenly/tools')
     from rows2_a import ROWS_A; from rows2_b import ROWS_B; from rows2_c import ROWS_C
     ROWS = ROWS_A+ROWS_B+ROWS_C
+EMAILS = {}
+if BATCH==3:
+    sys.path.insert(0,'/home/claude/awenly/tools')
+    from rows3 import ROWS3
+    ROWS = [r[:8] for r in ROWS3]
+    EMAILS = {r[0]:(r[8],r[9]) for r in ROWS3}
 ROWS = [r for r in ROWS if r[7]]
 
 TERMS = {'centre':[1794,1786],'massage':[1801,1794],'acupuncture':[1800,1794],'sound':[1790,1789],
@@ -264,10 +270,12 @@ CITY = {
  'Exeter': "Exeter and the wider Devon area offer a relaxed holistic scene, from the city centre to the coast and countryside.",
  'Cambridge': "Cambridge has an active wellbeing community, with independent clinics around Mill Road and the city centre and more in the surrounding villages.",
  'San Diego': "San Diego's laid-back coastal lifestyle supports a large holistic community, from Ocean Beach and Point Loma to Mission Hills and North Park.",
+ 'Denver': "Denver, the Mile High City, has a large and growing community of acupuncture clinics, holistic centres and yoga studios across its neighbourhoods.",
+ 'Bristol': "Bristol has one of the UK's liveliest complementary health communities, from Clifton and Redland to Gloucester Road and the wider city.",
  'Liverpool': "Liverpool's holistic scene ranges from the Georgian Quarter and Rodney Street to south Liverpool suburbs such as Aigburth and Grassendale.",
 }
 def city_para(loc):
-    for k in ['San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
+    for k in ['Denver','Bristol','San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
         if (k in loc) if k!='Derry' else any(x.strip()=='Derry' for x in loc.split(',')):
             if k=='Northern Ireland' and 'Belfast' in loc: return CITY['Belfast']
             if k=='Northern Ireland' and any(x.strip()=='Derry' for x in loc.split(',')): return CITY['Derry']
@@ -334,7 +342,7 @@ for i,(name,loc,lat,lng,cat,typ,web,fact) in enumerate(ROWS):
         cut=base[:150].rsplit(' ',1)[0].rstrip(',;:')
         desc=cut+'…'
     out.append(dict(name=name,loc=loc,lat=f"{lat:.4f}",lng=f"{lng:.4f}",type=typ,web=web,terms=TERMS[cat],photo=PHOTO[cat],
-                    content=content,excerpt=excerpt,seo=seo,desc=desc,kw=f"{KW[cat]} {city}",words=words))
+                    content=content,excerpt=excerpt,seo=seo,desc=desc,email=EMAILS.get(name,('',''))[0],esrc=EMAILS.get(name,('',''))[1],kw=f"{KW[cat]} {city}",words=words))
 print(len(out), min(o['words'] for o in out), max(o['words'] for o in out))
 
 def php(v):
@@ -342,7 +350,7 @@ def php(v):
     return "'"+str(v).replace('\\','\\\\').replace("'","\\'")+"'"
 lines=["<?php","/**"," * One-time import of directory listings, batch 1 (UK, Northern Ireland, USA)."," * Business listings only, created from public business information, marked unclaimed."," */","defined( 'ABSPATH' ) || exit;","","function awenly_listings_batch1() {","\treturn array("]
 for o in out:
-    lines.append("\t\tarray( "+", ".join(f"'{k}' => {php(o[k])}" for k in ['name','loc','lat','lng','type','web','terms','photo','excerpt','seo','desc','kw','content'])+" ),")
+    lines.append("\t\tarray( "+", ".join(f"'{k}' => {php(o[k])}" for k in ['name','loc','lat','lng','type','web','terms','photo','excerpt','seo','desc','kw','email','esrc','content'])+" ),")
 lines += ["\t);","}",""]
 lines.append(open('/home/claude/awenly/tools/batch_runner.php.txt').read())
 txt="\n".join(lines).replace('batch1','batch%d'%BATCH).replace('batch 1','batch %d'%BATCH).replace("'_awd_batch'              => 1","'_awd_batch'              => %d"%BATCH)

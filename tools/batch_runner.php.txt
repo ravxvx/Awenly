@@ -41,6 +41,8 @@ add_action( 'init', function () {
 				'_awd_unclaimed'          => 1,
 				'_awd_activity_posted'    => 'skipped-import',
 				'_awd_batch'              => 1,
+				'_ssm_claim_email'        => isset( $r['email'] ) ? $r['email'] : '',
+				'_ssm_claim_email_note'   => isset( $r['esrc'] ) ? $r['esrc'] : '',
 				'rank_math_title'         => $r['seo'] . ' %sep% %sitename%',
 				'rank_math_description'   => $r['desc'],
 				'rank_math_focus_keyword' => $r['kw'],
@@ -48,6 +50,10 @@ add_action( 'init', function () {
 		), true );
 		if ( is_wp_error( $id ) || ! $id ) {
 			continue;
+		}
+		if ( empty( $r['email'] ) ) {
+			delete_post_meta( $id, '_ssm_claim_email' );
+			delete_post_meta( $id, '_ssm_claim_email_note' );
 		}
 		$wpdb->update( $wpdb->posts, array( 'post_author' => 0 ), array( 'ID' => $id ) );
 		clean_post_cache( $id );
