@@ -227,11 +227,12 @@ if BATCH==2:
     from rows2_a import ROWS_A; from rows2_b import ROWS_B; from rows2_c import ROWS_C
     ROWS = ROWS_A+ROWS_B+ROWS_C
 EMAILS = {}
-if BATCH==3:
+if BATCH>=3:
+    import importlib
     sys.path.insert(0,'/home/claude/awenly/tools')
-    from rows3 import ROWS3
-    ROWS = [r[:8] for r in ROWS3]
-    EMAILS = {r[0]:(r[8],r[9]) for r in ROWS3}
+    _R = getattr(importlib.import_module('rows%d' % BATCH), 'ROWS%d' % BATCH)
+    ROWS = [r[:8] for r in _R]
+    EMAILS = {r[0]:(r[8],r[9]) for r in _R}
 ROWS = [r for r in ROWS if r[7]]
 
 TERMS = {'centre':[1794,1786],'massage':[1801,1794],'acupuncture':[1800,1794],'sound':[1790,1789],
@@ -250,6 +251,8 @@ CITY = {
  'Northern Ireland': "Outside Belfast, Northern Ireland's countryside is home to a number of quieter holistic centres and retreats, ideal if you want time away as well as a treatment.",
  'Brooklyn': "New York has one of the largest wellbeing communities in the world, and Brooklyn in particular is known for independent studios mixing yoga, meditation and sound.",
  'New York': "New York has one of the largest wellbeing communities in the world, with meditation studios, yoga spaces and holistic clinics across Manhattan and Brooklyn.",
+ 'Houston': "Houston is a large and diverse city with a growing community of meditation centres, yoga studios and holistic practitioners, from the Heights and Montrose to the suburbs.",
+ 'Toronto': "Toronto has one of Canada's biggest holistic health communities, with wellness centres, yoga studios and natural health clinics in neighbourhoods across the city.",
  'Austin': "Austin has a strong culture of holistic health, with acupuncture clinics, yoga studios and integrative centres spread from downtown to the northern and western suburbs.",
  'California': "Los Angeles is a hub for holistic wellness, from Santa Monica and Manhattan Beach on the coast to Silver Lake and Eagle Rock on the east side.",
  'Arizona': "Sedona, set among the red rocks of northern Arizona, is famous for its vortex sites and draws visitors from around the world for retreats, energy work and spiritual healing.",
@@ -275,7 +278,7 @@ CITY = {
  'Liverpool': "Liverpool's holistic scene ranges from the Georgian Quarter and Rodney Street to south Liverpool suburbs such as Aigburth and Grassendale.",
 }
 def city_para(loc):
-    for k in ['Denver','Bristol','San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
+    for k in ['Houston','Toronto','Denver','Bristol','San Diego','Brooklyn','Derry','Northern Ireland','Belfast','New York','California','Arizona','Oregon','Austin','Colorado','North Carolina','Washington','New Mexico','Leeds','Birmingham','Glasgow','Cardiff','Bath','Liverpool','Nottingham','Sheffield','Newcastle','York','Cambridge','Oxford','Norwich','Exeter']:
         if (k in loc) if k!='Derry' else any(x.strip()=='Derry' for x in loc.split(',')):
             if k=='Northern Ireland' and 'Belfast' in loc: return CITY['Belfast']
             if k=='Northern Ireland' and any(x.strip()=='Derry' for x in loc.split(',')): return CITY['Derry']
@@ -320,7 +323,7 @@ CLOSE = ["Treatments, prices and opening times can change, so please contact the
 def short_city(loc):
     parts=[p.strip() for p in loc.split(',')]
     for p in parts:
-        if p in ('San Diego','Boulder','Asheville','Seattle','Santa Fe','Nottingham','Sheffield','Newcastle upon Tyne','York','Oxford','Norwich','Derry','Exeter','Cambridge','Los Angeles','Sedona','Portland','Austin','Leeds','Birmingham','Glasgow','Belfast','Cardiff','Bath','Liverpool','New York','Brooklyn'):
+        if p in ('Houston','Toronto','San Diego','Boulder','Asheville','Seattle','Santa Fe','Nottingham','Sheffield','Newcastle upon Tyne','York','Oxford','Norwich','Derry','Exeter','Cambridge','Los Angeles','Sedona','Portland','Austin','Leeds','Birmingham','Glasgow','Belfast','Cardiff','Bath','Liverpool','New York','Brooklyn'):
             return p
     return parts[-2] if len(parts)>1 else parts[0]
 
