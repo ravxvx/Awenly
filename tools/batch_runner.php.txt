@@ -1,0 +1,66 @@
+/**
+ * Imports the batch in chunks of 20 per request (no timeouts), skipping any
+ * name that already exists. Listings belong to no user, are unclaimed, get a
+ * themed photo, map pin and Rank Math SEO, and never create an activity post.
+ */
+add_action( 'init', function () {
+	$flag = 'awenly_batch1_pos';
+	$rows = awenly_listings_batch1();
+	$pos  = (int) get_option( $flag, 0 );
+	if ( $pos >= count( $rows ) || ! post_type_exists( 'awenly_practitioner' ) ) {
+		return;
+	}
+	if ( get_transient( 'awenly_batch1_lock' ) ) {
+		return;
+	}
+	set_transient( 'awenly_batch1_lock', 1, 60 );
+	global $wpdb;
+	$end = min( count( $rows ), $pos + 20 );
+	for ( $i = $pos; $i < $end; $i++ ) {
+		$r      = $rows[ $i ];
+		$exists = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'awenly_practitioner' AND post_title = %s AND post_status <> 'trash' LIMIT 1", $r['name'] ) );
+		if ( $exists ) {
+			continue;
+		}
+		$id = wp_insert_post( array(
+			'post_type'    => 'awenly_practitioner',
+			'post_status'  => 'publish',
+			'post_title'   => $r['name'],
+			'post_content' => $r['content'],
+			'post_excerpt' => $r['excerpt'],
+			'post_author'  => 0,
+			'meta_input'   => array(
+				'_awd_type'               => $r['type'],
+				'_awenly_location'        => $r['loc'],
+				'_awenly_mode'            => 'In person',
+				'_awenly_website'         => $r['web'],
+				'_awd_lat'                => $r['lat'],
+				'_awd_lng'                => $r['lng'],
+				'_awd_geo_for'            => $r['loc'] . '|In person',
+				'_awd_approved'           => 1,
+				'_awd_unclaimed'          => 1,
+				'_awd_activity_posted'    => 'skipped-import',
+				'_awd_batch'              => 1,
+				'rank_math_title'         => $r['seo'] . ' %sep% %sitename%',
+				'rank_math_description'   => rtrim( wp_trim_words( $r['excerpt'], 26, '' ), '.' ) . '. Details, location and how to book on Awenly Circle.',
+				'rank_math_focus_keyword' => $r['kw'],
+			),
+		), true );
+		if ( is_wp_error( $id ) || ! $id ) {
+			continue;
+		}
+		$wpdb->update( $wpdb->posts, array( 'post_author' => 0 ), array( 'ID' => $id ) );
+		clean_post_cache( $id );
+		wp_set_object_terms( $id, array_map( 'intval', $r['terms'] ), 'awenly_specialty' );
+		set_post_thumbnail( $id, (int) $r['photo'] );
+	}
+	update_option( $flag, $end, false );
+	delete_transient( 'awenly_batch1_lock' );
+	if ( $end >= count( $rows ) ) {
+		if ( function_exists( 'litespeed_purge_all' ) ) {
+			litespeed_purge_all();
+		} else {
+			do_action( 'litespeed_purge_all' );
+		}
+	}
+}, 40 );

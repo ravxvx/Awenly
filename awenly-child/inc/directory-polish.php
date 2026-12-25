@@ -109,3 +109,19 @@ add_action( 'wp_head', function () {
 	}
 	echo '.awd-single__by{display:none!important}</style>';
 }, 30 );
+
+/** One-time: remove the doubled full stop in imported listings' SEO descriptions. */
+add_action( 'init', function () {
+	if ( get_option( 'awenly_fix_dots_v1' ) ) {
+		return;
+	}
+	global $wpdb;
+	$wpdb->query( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE( meta_value, '..', '.' ) WHERE meta_key = 'rank_math_description' AND meta_value LIKE '%..%' AND post_id IN ( SELECT ID FROM {$wpdb->posts} WHERE post_type = 'awenly_practitioner' )" );
+	wp_cache_flush();
+	if ( function_exists( 'litespeed_purge_all' ) ) {
+		litespeed_purge_all();
+	} else {
+		do_action( 'litespeed_purge_all' );
+	}
+	update_option( 'awenly_fix_dots_v1', 1, false );
+}, 50 );
