@@ -238,11 +238,46 @@ function awd_message_url( $post ) {
 /**
  * Listing photo HTML: featured image, else the owner's avatar.
  */
+/**
+ * Initials badge (e.g. "EF" for Endless Fulfillment) used when a listing has no
+ * photo and no owner yet. An SVG, so it scales to any avatar size; the colours
+ * come from the brand palette, picked from the name so each listing keeps its own.
+ */
+function awd_initials_avatar( $post, $class = '' ) {
+	$title = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
+	$clean = preg_replace( '/[–—|:(].*$/u', '', $title );
+	$words = array_values( array_filter( preg_split( '/[^\p{L}\p{N}]+/u', $clean ), function ( $w ) {
+		return '' !== $w && ! in_array( mb_strtolower( $w ), array( 'the', 'a', 'an', 'and', 'of', 'at', 'in', 'by', 'with', '&' ), true );
+	} ) );
+	if ( ! $words ) {
+		$words = array( $title ? $title : '?' );
+	}
+	$ini = mb_strtoupper( mb_substr( $words[0], 0, 1 ) . ( isset( $words[1] ) ? mb_substr( $words[1], 0, 1 ) : '' ) );
+	$pal = array(
+		array( '#5b2bb5', '#9b6bff' ),
+		array( '#3d1f8a', '#c86bff' ),
+		array( '#6b3fd4', '#ff8fb1' ),
+		array( '#2f6f6a', '#7fd6c2' ),
+		array( '#5b2bb5', '#c8ec3f' ),
+		array( '#8a2be2', '#ffb36b' ),
+	);
+	$c   = $pal[ abs( crc32( $title ) ) % count( $pal ) ];
+	$gid = 'awdg' . (int) $post->ID;
+	return '<svg class="awd-initials ' . esc_attr( $class ) . '" viewBox="0 0 100 100" role="img" aria-label="' . esc_attr( $title ) . '" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;border-radius:50%">'
+		. '<defs><linearGradient id="' . esc_attr( $gid ) . '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' . esc_attr( $c[0] ) . '"/><stop offset="1" stop-color="' . esc_attr( $c[1] ) . '"/></linearGradient></defs>'
+		. '<rect width="100" height="100" fill="url(#' . esc_attr( $gid ) . ')"/>'
+		. '<circle cx="82" cy="18" r="26" fill="#fff" opacity=".08"/><circle cx="14" cy="88" r="20" fill="#fff" opacity=".06"/>'
+		. '<text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Poppins,Arial,Helvetica,sans-serif" font-weight="700" font-size="' . ( mb_strlen( $ini ) > 1 ? 38 : 46 ) . '" letter-spacing="1" fill="#fff">' . esc_html( $ini ) . '</text></svg>';
+}
+
 function awd_photo( $post, $size = 'large', $class = '' ) {
 	if ( has_post_thumbnail( $post ) ) {
 		return get_the_post_thumbnail( $post, $size, array( 'class' => $class, 'alt' => esc_attr( get_the_title( $post ) ) ) );
 	}
 	$uid = (int) $post->post_author;
+	if ( ! $uid ) {
+		return awd_initials_avatar( $post, $class );
+	}
 	if ( $uid && function_exists( 'bp_core_fetch_avatar' ) ) {
 		return bp_core_fetch_avatar( array( 'item_id' => $uid, 'type' => 'full', 'width' => 400, 'height' => 400, 'class' => $class, 'html' => true, 'alt' => get_the_title( $post ) ) );
 	}
