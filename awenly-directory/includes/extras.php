@@ -391,3 +391,51 @@ add_action( 'transition_post_status', function ( $new, $old, $post ) {
 		} );
 	}
 }, 10, 3 );
+
+
+/** 1.9.0: a background of its own for every listing without a cover photo. */
+function awd_cover_gradient( $id ) {
+	$sets = array(
+		array( '#3b1d8f', '#6d3fe0', '#a88bff' ),
+		array( '#0f4c5c', '#1f7a8c', '#7fc8c2' ),
+		array( '#2f4f3a', '#4f7d5c', '#a8c99a' ),
+		array( '#7a2e3b', '#c0566b', '#f1a7a0' ),
+		array( '#1d2f6f', '#3a5bc7', '#8fb1ff' ),
+		array( '#5a2a6e', '#a04f9a', '#f0a6d0' ),
+		array( '#6b3e12', '#c07a2c', '#f3c77a' ),
+		array( '#123c55', '#2a7fa8', '#9ad7e8' ),
+		array( '#3d2a5c', '#7a4fb0', '#c6f24e' ),
+		array( '#24443b', '#3c8c7a', '#e8d48b' ),
+	);
+	$c   = $sets[ absint( crc32( 'awd' . $id ) ) % count( $sets ) ];
+	$ang = 100 + ( absint( crc32( 'a' . $id ) ) % 60 );
+	$x   = 10 + ( absint( crc32( 'x' . $id ) ) % 70 );
+	return sprintf( 'background:radial-gradient(circle at %1$d%% 25%%, rgba(255,255,255,.28), transparent 42%%),radial-gradient(circle at %2$d%% 85%%, rgba(198,242,78,.25), transparent 40%%),linear-gradient(%3$ddeg,%4$s,%5$s 50%%,%6$s)', $x, 100 - $x, $ang, $c[0], $c[1], $c[2] );
+}
+
+/** 1.9.0: on unclaimed listings, show what the owner could add after claiming. */
+function awd_render_claim_teaser( $post, $details, $services, $gallery, $video ) {
+	$have = array();
+	foreach ( $details as $d ) {
+		$have[ $d[0] ] = '' !== $d[2];
+	}
+	$items = array();
+	if ( empty( $have['clock'] ) ) { $items[] = array( 'clock', __( 'Opening hours', 'awenly-directory' ) ); }
+	if ( empty( $have['tag'] ) && ! $services ) { $items[] = array( 'tag', __( 'Prices per session', 'awenly-directory' ) ); }
+	if ( ! awd_meta( $post->ID, 'whatsapp' ) ) { $items[] = array( 'msg', __( 'WhatsApp & direct messages', 'awenly-directory' ) ); }
+	if ( ! awd_meta( $post->ID, 'online_link' ) ) { $items[] = array( 'video', __( 'Online sessions (Zoom link)', 'awenly-directory' ) ); }
+	if ( ! awd_meta( $post->ID, 'booking_url' ) ) { $items[] = array( 'cal', __( 'Booking form & events', 'awenly-directory' ) ); }
+	if ( ! $video ) { $items[] = array( 'video', __( 'Intro video', 'awenly-directory' ) ); }
+	if ( ! $gallery ) { $items[] = array( 'sun', __( 'Photo gallery', 'awenly-directory' ) ); }
+	if ( ! awd_meta( $post->ID, 'group_url' ) ) { $items[] = array( 'users', __( 'Your own community group', 'awenly-directory' ) ); }
+	if ( ! $items ) {
+		return;
+	}
+	$url = function_exists( 'ssm_ca_url' ) ? ssm_ca_url( array( 'ssm_claim' => 'start', 'l' => $post->ID ) ) : get_permalink( $post );
+	echo '<div class="awd-teaser"><h3>' . esc_html__( 'Is this your business?', 'awenly-directory' ) . '</h3><p>' . esc_html__( 'Claim it for free to add:', 'awenly-directory' ) . '</p><ul>';
+	foreach ( $items as $it ) {
+		echo '<li>' . awd_icon( $it[0] ) . '<span>' . esc_html( $it[1] ) . '</span><em aria-hidden="true">&#128274;</em></li>'; // phpcs:ignore
+	}
+	echo '</ul><a class="awd-btn awd-btn--sm" href="' . esc_url( $url ) . '">' . esc_html__( 'Claim this listing', 'awenly-directory' ) . '</a></div>';
+	echo '<style>.awd-teaser{margin:18px 0;padding:16px 16px 18px;border:1px dashed #b9a2e8;border-radius:14px;background:#f7f2ff}.awd-teaser h3{margin:0 0 4px;font-size:17px;color:#1d1537}.awd-teaser p{margin:0 0 10px;color:#4a4560;font-size:14px}.awd-teaser ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}.awd-teaser li{display:flex;align-items:center;gap:8px;color:#6b6585;font-size:14px}.awd-teaser li svg{width:16px;height:16px;opacity:.6}.awd-teaser li span{flex:1}.awd-teaser li em{font-style:normal;font-size:12px;opacity:.7}</style>';
+}

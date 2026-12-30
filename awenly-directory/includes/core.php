@@ -41,10 +41,13 @@ function awd_fields() {
 		'date_end'       => array( 'label' => __( 'Ends on', 'awenly-directory' ), 'type' => 'date', 'types' => array( 'retreat', 'course' ) ),
 		'fee'            => array( 'label' => __( 'Price from', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. €60 / session', 'awenly-directory' ), 'max' => 40 ),
 		'capacity'       => array( 'label' => __( 'Capacity', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. up to 25 people', 'awenly-directory' ), 'max' => 40, 'types' => array( 'venue', 'retreat', 'centre' ) ),
-		'hours'          => array( 'label' => __( 'Opening hours', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. Mon–Sat 9:00–19:00', 'awenly-directory' ), 'max' => 80, 'types' => array( 'centre', 'shop', 'venue' ) ),
+		'hours'          => array( 'label' => __( 'Opening hours', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. Mon–Sat 9:00–19:00', 'awenly-directory' ), 'max' => 80, 'types' => array( 'practitioner', 'centre', 'shop', 'venue' ) ),
 		'languages'      => array( 'label' => __( 'Languages', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. English, Polish', 'awenly-directory' ), 'max' => 80, 'types' => array( 'practitioner', 'centre', 'retreat', 'course' ) ),
 		'qualifications' => array( 'label' => __( 'Training & qualifications', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. Usui Reiki III, ICF coach', 'awenly-directory' ), 'max' => 160, 'types' => array( 'practitioner', 'centre', 'course', 'retreat' ) ),
 		'website'        => array( 'label' => __( 'Website / shop link', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://' ),
+		'whatsapp'       => array( 'label' => __( 'WhatsApp number', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. +353 87 123 4567', 'awenly-directory' ), 'max' => 30, 'types' => array( 'practitioner', 'centre', 'retreat', 'venue', 'course', 'shop' ) ),
+		'online_link'    => array( 'label' => __( 'Online sessions link (Zoom, Meet…)', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://zoom.us/…', 'types' => array( 'practitioner', 'centre', 'course' ) ),
+		'group_url'      => array( 'label' => __( 'Community group link', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://www.awenlycircle.com/groups/…' ),
 		'booking_url'    => array( 'label' => __( 'Booking / tickets link', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://', 'types' => array( 'practitioner', 'centre', 'retreat', 'venue', 'course' ) ),
 	);
 }

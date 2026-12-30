@@ -32,6 +32,14 @@ while ( have_posts() ) :
 		array( 'cert', __( 'Training', 'awenly-directory' ), awd_meta( $post->ID, 'qualifications' ) ),
 	);
 	$cover    = awd_cover_url( $uid );
+	if ( ! $cover && has_post_thumbnail( $post ) ) {
+		$cover = (string) get_the_post_thumbnail_url( $post, 'large' );
+	}
+	$cover_style = $cover ? 'background-image:url(' . esc_url( $cover ) . ')' : awd_cover_gradient( $post->ID );
+	$unclaimed   = (bool) get_post_meta( $post->ID, '_awd_unclaimed', true );
+	$whatsapp    = preg_replace( '/[^0-9]/', '', awd_meta( $post->ID, 'whatsapp' ) );
+	$online_link = awd_meta( $post->ID, 'online_link' );
+	$group_url   = awd_meta( $post->ID, 'group_url' );
 	$socials  = awd_social_links( $uid );
 	if ( $website ) {
 		$socials = array( 'website' => $website ) + $socials;
@@ -62,7 +70,7 @@ while ( have_posts() ) :
 	?>
 	<div class="awd-single awd-single--<?php echo esc_attr( $type ); ?>">
 		<section class="awd-single__hero">
-			<div class="awd-single__cover<?php echo $cover ? ' has-image' : ''; ?>"<?php echo $cover ? ' style="background-image:url(' . esc_url( $cover ) . ')"' : ''; ?>>
+			<div class="awd-single__cover<?php echo $cover ? ' has-image' : ''; ?>" style="<?php echo esc_attr( $cover_style ); ?>">
 				<div class="awd-container"><a class="awd-back" href="<?php echo esc_url( awd_directory_url() ); ?>">← <?php esc_html_e( 'All practitioners', 'awenly-directory' ); ?></a></div>
 			</div>
 			<div class="awd-container">
@@ -167,10 +175,20 @@ while ( have_posts() ) :
 						} ?>
 						<li><?php echo awd_icon( $d[0] ); // phpcs:ignore ?><span><small><?php echo esc_html( $d[1] ); ?></small><?php echo esc_html( $d[2] ); ?></span></li>
 					<?php endforeach; ?>
+					<?php if ( $whatsapp ) : ?>
+						<li><?php echo awd_icon( 'msg' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'WhatsApp', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( 'https://wa.me/' . $whatsapp ); ?>" target="_blank" rel="noopener nofollow" data-awd-track="whatsapp"><?php echo esc_html( awd_meta( $post->ID, 'whatsapp' ) ); ?></a></span></li>
+					<?php endif; ?>
+					<?php if ( $online_link ) : ?>
+						<li><?php echo awd_icon( 'video' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Online sessions', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( $online_link ); ?>" target="_blank" rel="noopener nofollow" data-awd-track="online"><?php esc_html_e( 'Join online', 'awenly-directory' ); ?></a></span></li>
+					<?php endif; ?>
+					<?php if ( $group_url ) : ?>
+						<li><?php echo awd_icon( 'users' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Community group', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( $group_url ); ?>" data-awd-track="group"><?php esc_html_e( 'Join the group', 'awenly-directory' ); ?></a></span></li>
+					<?php endif; ?>
 					<?php if ( $website ) : ?>
 						<li><?php echo awd_icon( 'globe' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Website', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( $website ); ?>" target="_blank" rel="noopener nofollow" data-awd-track="web"><?php echo esc_html( preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $website ) ) ); ?></a></span></li>
 					<?php endif; ?>
 				</ul>
+				<?php if ( $unclaimed ) { awd_render_claim_teaser( $post, $details, $services, $gallery, $video ); } ?>
 				<?php awd_render_map( awd_map_points( array( $post->ID ) ), 'awd-map--single' ); ?>
 			</aside>
 		</section>
