@@ -427,7 +427,7 @@ function awd_render_claim_teaser( $post, $details, $services, $gallery, $video )
 	if ( ! awd_meta( $post->ID, 'booking_url' ) ) { $items[] = array( 'cal', __( 'Booking form & events', 'awenly-directory' ) ); }
 	if ( ! $video ) { $items[] = array( 'video', __( 'Intro video', 'awenly-directory' ) ); }
 	if ( ! $gallery ) { $items[] = array( 'sun', __( 'Photo gallery', 'awenly-directory' ) ); }
-	if ( ! awd_meta( $post->ID, 'group_url' ) ) { $items[] = array( 'users', __( 'Your own community group', 'awenly-directory' ) ); }
+	if ( ! awd_meta( $post->ID, 'group_url' ) ) { $items[] = array( 'users', __( 'Your own group with Zoom meetings', 'awenly-directory' ) ); }
 	if ( ! $items ) {
 		return;
 	}

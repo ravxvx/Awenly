@@ -47,7 +47,7 @@ function awd_fields() {
 		'website'        => array( 'label' => __( 'Website / shop link', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://' ),
 		'whatsapp'       => array( 'label' => __( 'WhatsApp number', 'awenly-directory' ), 'type' => 'text', 'placeholder' => __( 'e.g. +353 87 123 4567', 'awenly-directory' ), 'max' => 30, 'types' => array( 'practitioner', 'centre', 'retreat', 'venue', 'course', 'shop' ) ),
 		'online_link'    => array( 'label' => __( 'Online sessions link (Zoom, Meet…)', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://zoom.us/…', 'types' => array( 'practitioner', 'centre', 'course' ) ),
-		'group_url'      => array( 'label' => __( 'Community group link', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://www.awenlycircle.com/groups/…' ),
+		'group_url'      => array( 'label' => __( 'Your Awenly Circle group (create one under Groups, Zoom meetings included)', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://www.awenlycircle.com/groups/…' ),
 		'booking_url'    => array( 'label' => __( 'Booking / tickets link', 'awenly-directory' ), 'type' => 'url', 'placeholder' => 'https://', 'types' => array( 'practitioner', 'centre', 'retreat', 'venue', 'course' ) ),
 	);
 }
