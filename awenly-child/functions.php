@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AWENLY_CHILD_VERSION', '3.4.3' );
+define( 'AWENLY_CHILD_VERSION', '3.5.16' );
 define( 'AWENLY_CHILD_DIR', get_stylesheet_directory() );
 define( 'AWENLY_CHILD_URI', get_stylesheet_directory_uri() );
 
@@ -17,6 +17,19 @@ require_once AWENLY_CHILD_DIR . '/inc/art.php';
 require_once AWENLY_CHILD_DIR . '/inc/activity-banner.php';
 require_once AWENLY_CHILD_DIR . '/inc/mail-fixes.php';
 require_once AWENLY_CHILD_DIR . '/inc/social-image.php';
+require_once AWENLY_CHILD_DIR . '/inc/seed-listing.php';
+require_once AWENLY_CHILD_DIR . '/inc/unclaimed.php';
+require_once AWENLY_CHILD_DIR . '/inc/register-polish.php';
+require_once AWENLY_CHILD_DIR . '/inc/uk-centres-data.php';
+require_once AWENLY_CHILD_DIR . '/inc/directory-polish.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch1.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch2.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch3.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch4.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch5.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch6.php';
+require_once AWENLY_CHILD_DIR . '/inc/listings-batch7.php';
+require_once AWENLY_CHILD_DIR . '/inc/host-redirect.php';
 
 /**
  * Styles: parent first, then Awenly on top (late priority so we win over BuddyBoss).

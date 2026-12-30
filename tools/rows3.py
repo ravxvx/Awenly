@@ -1,0 +1,25 @@
+C='centre'
+# name, loc, lat, lng, cat, type, web, fact, email, email_source
+ROWS3 = [
+("Penny Brohn UK", "Pill, Bristol, UK", 51.4810, -2.6870, "centre", C, "https://www.pennybrohn.org.uk/",
+ "Penny Brohn UK is a national charity on Chapel Pill Lane in Pill, just outside Bristol, providing complementary care to people with cancer and their loved ones using the Bristol Approach. Its staff include doctors, nurses and complementary therapists, and it offers information on complementary treatments, diet, counselling and relaxation, with wellbeing rooms for private practitioners at its hub in central Bristol.",
+ "info@pennybrohn.org.uk", "B&NES Live Well directory"),
+("National Centre for Integrative Medicine", "Clifton, Bristol, UK", 51.4600, -2.6100, "centre", C, "",
+ "The National Centre for Integrative Medicine in Bristol combines conventional, lifestyle and holistic approaches to widen choice and inspire health and wellbeing, through its Wellbeing, Education, Community and Membership services.",
+ "enquiries@ncim.org.uk", "Penny Brohn UK practitioners page"),
+("Healing Rooms Bristol", "Bishopston, Bristol, UK", 51.4750, -2.5920, "reiki", C, "https://healingroomsbristol.co.uk/",
+ "The Healing Rooms is a complementary therapy space on the top floor of the Bristol Buddhist Centre on Gloucester Road, Bishopston, with three therapy rooms and a diverse team of therapists.",
+ "healingroomsbristol@gmail.com", "Bristol Buddhist Centre website"),
+("Boiler Room Yoga", "Belfast Harbour Estate, Belfast, Northern Ireland", 54.6150, -5.8950, "yoga", C, "",
+ "Boiler Room Yoga is a yoga studio on Heron Road in the Belfast Harbour Estate, offering a welcoming and inclusive space for practitioners of all levels.",
+ "info@boilerroomyoga.com", "playsport.com listing"),
+("Kadampa Meditation Centre Belfast", "Peters Hill, Belfast, Northern Ireland", 54.6030, -5.9380, "yoga", C, "http://meditateni.org/",
+ "Kadampa Meditation Centre Belfast on Peters Hill is a place of tranquillity, rest and reflection offering meditation classes, talks and day retreats open to complete beginners.",
+ "potala.centre@gmail.com", "Meditate NI meetup page"),
+("Infinite Acupuncture", "West Washington Park, Denver, Colorado, USA", 39.7020, -104.9780, "acupuncture", C, "",
+ "Infinite Acupuncture offers acupuncture care in Denver's West Washington Park neighbourhood and accepts most insurance plans.",
+ "info@infiniteacupuncture.com", "sponsor listing"),
+("Have Body Wellness", "West Los Angeles, California, USA", 34.0395, -118.4656, "sound", C, "",
+ "Have Body Wellness on Santa Monica Boulevard in West Los Angeles hosts sound bath sessions designed to guide visitors into deep relaxation.",
+ "info@havebodywellness.com", "event listing"),
+]
