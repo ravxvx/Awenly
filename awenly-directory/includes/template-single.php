@@ -90,6 +90,7 @@ while ( have_posts() ) :
 						<div class="awd-single__badges">
 							<?php echo awd_is_verified( $post->ID ) ? awd_verified_badge() : ''; // phpcs:ignore ?>
 							<?php $rt = awd_rating( $post->ID ); ?><a href="#reviews" class="awd-single__rating"><?php echo awd_stars( $rt['avg'], $rt['count'] ); // phpcs:ignore ?></a>
+							<span class="awd-single__loc awd-views" data-awd-views hidden><?php echo awd_icon( 'users' ); // phpcs:ignore ?><span></span></span>
 							<?php if ( awd_date_range( $post->ID ) ) : ?><span class="awd-single__loc"><?php echo awd_icon( 'cal' ); // phpcs:ignore ?><?php echo esc_html( awd_date_range( $post->ID ) ); ?></span><?php endif; ?>
 							<?php if ( awd_meta( $post->ID, 'location' ) ) : ?><span class="awd-single__loc"><?php echo awd_icon( 'pin' ); // phpcs:ignore ?><?php echo esc_html( awd_meta( $post->ID, 'location' ) ); ?></span><?php endif; ?>
 						</div>

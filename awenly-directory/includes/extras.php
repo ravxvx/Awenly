@@ -94,12 +94,8 @@ add_action( 'template_redirect', function () {
 	if ( '' === $ua || preg_match( '/bot|crawl|spider|slurp|preview|monitor|headless/', $ua ) ) {
 		return;
 	}
-	$cookie = 'awd_seen_' . $post->ID;
-	if ( isset( $_COOKIE[ $cookie ] ) ) {
-		return;
-	}
-	setcookie( $cookie, '1', time() + DAY_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
-	update_post_meta( $post->ID, '_awd_views', (int) get_post_meta( $post->ID, '_awd_views', true ) + 1 );
+	// 1.9.13: views are counted by the browser (awd_view), which also works for cached pages.
+	return;
 }, 5 );
 
 /* ===================== Map: geocoding (OpenStreetMap Nominatim) ===================== */
@@ -433,12 +429,12 @@ function awd_render_claim_teaser( $post, $details, $services, $gallery, $video )
 		return;
 	}
 	$url = function_exists( 'ssm_ca_url' ) ? ssm_ca_url( array( 'ssm_claim' => 'start', 'l' => $post->ID ) ) : get_permalink( $post );
-	echo '<div class="awd-teaser"><h3>' . esc_html__( 'Is this your business?', 'awenly-directory' ) . '</h3><p>' . esc_html__( 'Claim it for free to add:', 'awenly-directory' ) . '</p><ul>';
+	echo '<div class="awd-teaser"><h3>' . esc_html__( 'Is this your business?', 'awenly-directory' ) . '</h3><p class="awd-teaser-views" data-awd-views-teaser hidden></p><p>' . esc_html__( 'Claim it for free to add:', 'awenly-directory' ) . '</p><ul>';
 	foreach ( $items as $it ) {
 		echo '<li>' . awd_icon( $it[0] ) . '<span>' . esc_html( $it[1] ) . '</span><em aria-hidden="true">&#128274;</em></li>'; // phpcs:ignore
 	}
 	echo '</ul><a class="awd-btn awd-btn--sm" href="' . esc_url( $url ) . '">' . esc_html__( 'Claim this listing', 'awenly-directory' ) . '</a></div>';
-	echo '<style>.awd-teaser{margin:18px 0;padding:16px 16px 18px;border:1px dashed #b9a2e8;border-radius:14px;background:#f7f2ff}.awd-teaser h3{margin:0 0 4px;font-size:17px;color:#1d1537}.awd-teaser p{margin:0 0 10px;color:#4a4560;font-size:14px}.awd-teaser ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}.awd-teaser li{display:flex;align-items:center;gap:8px;color:#6b6585;font-size:14px}.awd-teaser li svg{width:16px;height:16px;opacity:.6}.awd-teaser li span{flex:1}.awd-teaser li em{font-style:normal;font-size:12px;opacity:.7}</style>';
+	echo '<style>.awd-teaser{margin:18px 0;padding:16px 16px 18px;border:1px dashed #b9a2e8;border-radius:14px;background:#f7f2ff}.awd-teaser h3{margin:0 0 4px;font-size:17px;color:#1d1537}.awd-teaser .awd-teaser-views{margin:6px 0 10px;padding:8px 10px;background:#fff;border-radius:10px;color:#5b2bb5;font-weight:600;font-size:14px}.awd-teaser p{margin:0 0 10px;color:#4a4560;font-size:14px}.awd-teaser ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}.awd-teaser li{display:flex;align-items:center;gap:8px;color:#6b6585;font-size:14px}.awd-teaser li svg{width:16px;height:16px;opacity:.6}.awd-teaser li span{flex:1}.awd-teaser li em{font-style:normal;font-size:12px;opacity:.7}</style>';
 }
 
 /* ------------------------------------------------------------------ *

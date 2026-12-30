@@ -7,6 +7,23 @@
 		if (navigator.sendBeacon) { navigator.sendBeacon(AWD.ajax, fd); }
 		else { fetch(AWD.ajax, { method: 'POST', body: fd, keepalive: true }); }
 	}
+	// View counter (works with page cache): one view per visitor per day.
+	try {
+		var key = 'awd_seen_' + AWD.id, now = Date.now(), last = 0;
+		try { last = parseInt(localStorage.getItem(key) || '0', 10); } catch (x) {}
+		var fdv = new FormData();
+		fdv.append('action', 'awd_view'); fdv.append('id', AWD.id);
+		if (now - last < 86400000) { fdv.append('seen', '1'); }
+		fetch(AWD.ajax, { method: 'POST', body: fdv, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+			if (!j || !j.success) { return; }
+			try { if (now - last >= 86400000) { localStorage.setItem(key, String(now)); } } catch (x) {}
+			var n = j.data.views, f = n.toLocaleString();
+			if (n >= 10) {
+				document.querySelectorAll('[data-awd-views]').forEach(function (el) { var s = el.querySelector('span') || el; s.textContent = (AWD.viewsLabel || '%s views').replace('%s', f); el.hidden = false; });
+				document.querySelectorAll('[data-awd-views-teaser]').forEach(function (el) { el.textContent = (AWD.viewsTeaser || '').replace('%s', f); el.hidden = false; });
+			}
+		}).catch(function () {});
+	} catch (e) {}
 	document.addEventListener('click', function (e) {
 		var t = e.target.closest && e.target.closest('[data-awd-track]');
 		if (t) { track(t.getAttribute('data-awd-track')); }

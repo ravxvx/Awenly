@@ -244,10 +244,31 @@ function awd_track_click() {
 	wp_die( '', '', array( 'response' => 204 ) );
 }
 
+/* 1.9.13: view counter that works with page cache: one view per visitor per day. */
+add_action( 'wp_ajax_awd_view', 'awd_count_view' );
+add_action( 'wp_ajax_nopriv_awd_view', 'awd_count_view' );
+function awd_count_view() {
+	$id = absint( $_POST['id'] ?? 0 );
+	if ( AWD_CPT !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) {
+		wp_send_json_error( null, 400 );
+	}
+	$views = (int) get_post_meta( $id, '_awd_views', true );
+	$ua    = strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' ) ) );
+	$own   = is_user_logged_in() && ( get_current_user_id() === (int) get_post_field( 'post_author', $id ) || current_user_can( 'edit_others_posts' ) );
+	$seen  = isset( $_COOKIE[ 'awd_seen_' . $id ] ) || ! empty( $_POST['seen'] );
+	if ( ! $own && ! $seen && '' !== $ua && ! preg_match( '/bot|crawl|spider|slurp|preview|monitor|headless|lighthouse/', $ua ) ) {
+		$views++;
+		update_post_meta( $id, '_awd_views', $views );
+		setcookie( 'awd_seen_' . $id, '1', time() + DAY_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+	}
+	nocache_headers();
+	wp_send_json_success( array( 'views' => $views ) );
+}
+
 add_action( 'wp_enqueue_scripts', function () {
 	if ( is_singular( AWD_CPT ) ) {
 		wp_enqueue_script( 'awenly-directory-single', AWD_URI . 'assets/single.js', array(), AWD_VERSION, true );
-		wp_localize_script( 'awenly-directory-single', 'AWD', array( 'ajax' => admin_url( 'admin-ajax.php' ), 'id' => get_queried_object_id(), 'copied' => __( 'Link copied', 'awenly-directory' ) ) );
+		wp_localize_script( 'awenly-directory-single', 'AWD', array( 'ajax' => admin_url( 'admin-ajax.php' ), 'id' => get_queried_object_id(), 'copied' => __( 'Link copied', 'awenly-directory' ), 'viewsLabel' => __( '%s views', 'awenly-directory' ), 'viewsTeaser' => __( 'This listing has been viewed %s times. Claim it to answer enquiries and add your own details.', 'awenly-directory' ) ) );
 	}
 }, 10001 );
 
