@@ -440,3 +440,69 @@ function awd_render_claim_teaser( $post, $details, $services, $gallery, $video )
 	echo '</ul><a class="awd-btn awd-btn--sm" href="' . esc_url( $url ) . '">' . esc_html__( 'Claim this listing', 'awenly-directory' ) . '</a></div>';
 	echo '<style>.awd-teaser{margin:18px 0;padding:16px 16px 18px;border:1px dashed #b9a2e8;border-radius:14px;background:#f7f2ff}.awd-teaser h3{margin:0 0 4px;font-size:17px;color:#1d1537}.awd-teaser p{margin:0 0 10px;color:#4a4560;font-size:14px}.awd-teaser ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}.awd-teaser li{display:flex;align-items:center;gap:8px;color:#6b6585;font-size:14px}.awd-teaser li svg{width:16px;height:16px;opacity:.6}.awd-teaser li span{flex:1}.awd-teaser li em{font-style:normal;font-size:12px;opacity:.7}</style>';
 }
+
+/* ------------------------------------------------------------------ *
+ * 1.9.4: fuller pages for unclaimed (imported) listings.
+ * ------------------------------------------------------------------ */
+function awd_category_guide( $cat ) {
+	$c = strtolower( $cat );
+	$g = array(
+		'yoga'        => 'Yoga combines physical postures, breathing and relaxation. Classes range from gentle and restorative to dynamic styles such as vinyasa or hot yoga. Most studios have beginner classes and provide mats, so you usually just need comfortable clothes.',
+		'pilates'     => 'Pilates focuses on core strength, posture and controlled movement. It is taught on mats or on reformer machines, usually in small groups, and suits most fitness levels.',
+		'reiki'       => 'Reiki is a gentle energy practice in which the practitioner places their hands on or just above the body. A session usually lasts 45 to 90 minutes; you stay fully clothed and simply relax.',
+		'energy'      => 'Energy healing covers gentle practices such as Reiki and other hands-on or distance methods. Sessions are calm and you stay fully clothed.',
+		'massage'     => 'Massage therapy ranges from relaxing Swedish and aromatherapy massage to deep tissue and sports massage. Sessions usually last 30 to 90 minutes. Tell the therapist about any injuries or health conditions before you start.',
+		'acupuncture' => 'Acupuncture uses very fine needles placed at specific points, based on traditional Chinese medicine. A first appointment normally starts with a consultation about your health and what you hope to get from treatment.',
+		'meditation'  => 'Meditation and mindfulness sessions teach simple practices to calm the mind and build attention, from guided group sittings to courses and retreats. No experience is needed.',
+		'mindful'     => 'Mindfulness courses and sessions teach simple practices to calm the mind and build attention. No experience is needed.',
+		'sound'       => 'Sound healing and sound baths use instruments such as singing bowls, gongs and chimes. You usually lie down on a mat and simply listen.',
+		'reflexology' => 'Reflexology applies gentle pressure to points on the feet, hands or ears. Sessions are relaxing and usually last around an hour.',
+		'hypno'       => 'Hypnotherapy uses guided relaxation and focused attention, often for habits, confidence or stress. It usually begins with a consultation about your goals.',
+		'counsel'     => 'Counselling and psychotherapy offer confidential talking sessions with a trained therapist, usually about 50 minutes long and often weekly.',
+		'psychothera' => 'Psychotherapy offers confidential talking sessions with a trained therapist, usually about 50 minutes long and often weekly.',
+		'spa'         => 'Spas and wellness centres offer treatments and facilities such as saunas, steam rooms, float tanks and massage. Booking ahead is recommended.',
+		'float'       => 'Floatation therapy means floating in warm, salt-rich water in a quiet float tank or pod, usually for about an hour.',
+		'coach'       => 'Coaching sessions help you set goals and work through change in your life or work, in person or online.',
+		'dance'       => 'Dance and movement classes range from conscious and ecstatic dance to structured styles. Most welcome beginners.',
+		'retreat'     => 'Retreats offer time away to rest and practise, from a single day to a week or more, often with meals and accommodation included.',
+	);
+	foreach ( $g as $k => $text ) {
+		if ( false !== strpos( $c, $k ) ) {
+			return $text;
+		}
+	}
+	return 'Holistic therapies look at wellbeing as a whole: body, mind and lifestyle. If you are new, contact them first to ask what a session involves, how long it lasts and what it costs.';
+}
+
+add_filter( 'the_content', function ( $content ) {
+	if ( ! is_singular( AWD_CPT ) || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+	$id = get_the_ID();
+	if ( ! get_post_meta( $id, '_awd_unclaimed', true ) ) {
+		return $content;
+	}
+	// The claim boxes already say this.
+	$content = preg_replace( '#<p>The owner can claim this free listing on [^<]*</p>#', '', $content );
+	// Long website links: show the domain only.
+	$content = preg_replace_callback( '#(<a href="(https?://[^"]+)"[^>]*>)[^<]{40,}(</a>)#', function ( $m ) {
+		$host = preg_replace( '/^www\./', '', (string) wp_parse_url( $m[2], PHP_URL_HOST ) );
+		return $m[1] . esc_html( $host ) . $m[3];
+	}, $content );
+	$terms = wp_get_object_terms( $id, AWD_TAX );
+	$term  = ( ! is_wp_error( $terms ) && $terms ) ? $terms[0] : null;
+	$cat   = $term ? $term->name : __( 'Holistic therapies', 'awenly-directory' );
+	$loc   = (string) get_post_meta( $id, '_awenly_location', true );
+	$town  = trim( strtok( $loc, ',' ) );
+	$more  = add_query_arg( array_filter( array( 'specialty' => $term ? $term->slug : '', 'location' => $town ) ), awd_directory_url() );
+	$add   = '<h3 class="awd-guide-h">' . esc_html( sprintf( __( 'About %s', 'awenly-directory' ), $cat ) ) . '</h3>'
+		. '<p>' . esc_html( awd_category_guide( $cat ) ) . '</p>'
+		. '<p class="awd-guide-tip"><strong>' . esc_html__( 'Before you book:', 'awenly-directory' ) . '</strong> ' . esc_html__( 'check the latest times, prices and availability on their website or by contacting them directly.', 'awenly-directory' ) . '</p>'
+		. ( $town ? '<p><a class="awd-guide-more" href="' . esc_url( $more ) . '">' . esc_html( sprintf( __( 'More %1$s in %2$s →', 'awenly-directory' ), strtolower( $cat ), $town ) ) . '</a></p>' : '' );
+	$credit = '';
+	if ( preg_match( '#\s*<p class="ssm-osm-credit">.*?</p>#s', $content, $m ) ) {
+		$credit  = $m[0];
+		$content = str_replace( $m[0], '', $content );
+	}
+	return $content . $add . $credit . '<style>.awd-guide-h{margin:26px 0 8px;font-size:19px;color:#1d1537}.awd-guide-tip{background:#f7f2ff;border-radius:10px;padding:10px 14px;font-size:15px}.awd-guide-more{font-weight:600;color:#5b2bb5;text-decoration:none}</style>';
+}, 20 );

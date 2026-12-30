@@ -185,7 +185,7 @@ while ( have_posts() ) :
 						<li><?php echo awd_icon( 'users' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Community group', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( $group_url ); ?>" data-awd-track="group"><?php esc_html_e( 'Join the group', 'awenly-directory' ); ?></a></span></li>
 					<?php endif; ?>
 					<?php if ( $website ) : ?>
-						<li><?php echo awd_icon( 'globe' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Website', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( $website ); ?>" target="_blank" rel="noopener nofollow" data-awd-track="web"><?php echo esc_html( preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $website ) ) ); ?></a></span></li>
+						<li><?php echo awd_icon( 'globe' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Website', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( $website ); ?>" target="_blank" rel="noopener nofollow" data-awd-track="web"><?php $wdisp = preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $website ) ); echo esc_html( strlen( $wdisp ) > 40 ? preg_replace( '/^www\./', '', (string) wp_parse_url( $website, PHP_URL_HOST ) ) : $wdisp ); ?></a></span></li>
 					<?php endif; ?>
 				</ul>
 				<?php if ( $unclaimed ) { awd_render_claim_teaser( $post, $details, $services, $gallery, $video ); } ?>
