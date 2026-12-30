@@ -51,7 +51,6 @@ while ( have_posts() ) :
 		}
 	}
 	$biz_phone  = awd_meta( $post->ID, 'phone' );
-	$wheelchair = awd_meta( $post->ID, 'wheelchair' );
 	$stats    = $is_person ? awd_bp_stats( $uid ) : array();
 	$bpfields = $is_person ? awd_bp_fields( $uid ) : array();
 	$services = array_filter( (array) get_post_meta( $post->ID, '_awd_services', true ), 'is_array' );
@@ -185,9 +184,6 @@ while ( have_posts() ) :
 					<?php endforeach; ?>
 					<?php if ( $biz_phone ) : ?>
 						<li><?php echo awd_icon( 'msg' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Phone', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $biz_phone ) ); ?>" data-awd-track="phone"><?php echo esc_html( $biz_phone ); ?></a></span></li>
-					<?php endif; ?>
-					<?php if ( $wheelchair ) : ?>
-						<li><?php echo awd_icon( 'users' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'Accessibility', 'awenly-directory' ); ?></small><?php echo esc_html( 'limited' === $wheelchair ? __( '♿ Partly wheelchair accessible', 'awenly-directory' ) : __( '♿ Wheelchair accessible', 'awenly-directory' ) ); ?></span></li>
 					<?php endif; ?>
 					<?php if ( $whatsapp ) : ?>
 						<li><?php echo awd_icon( 'msg' ); // phpcs:ignore ?><span><small><?php esc_html_e( 'WhatsApp', 'awenly-directory' ); ?></small><a href="<?php echo esc_url( 'https://wa.me/' . $whatsapp ); ?>" target="_blank" rel="noopener nofollow" data-awd-track="whatsapp"><?php echo esc_html( awd_meta( $post->ID, 'whatsapp' ) ); ?></a></span></li>
