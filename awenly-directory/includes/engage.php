@@ -345,9 +345,9 @@ add_action( 'wp_head', function () {
 	$data  = array(
 		'@context'    => 'https://schema.org',
 		'@type'       => $map[ $type ],
-		'name'        => get_the_title( $post ),
+		'name'        => html_entity_decode( get_the_title( $post ), ENT_QUOTES ),
 		'url'         => get_permalink( $post ),
-		'description' => wp_trim_words( wp_strip_all_tags( $post->post_excerpt ? $post->post_excerpt : $post->post_content ), 40, '…' ),
+		'description' => function_exists( 'awd_seo_description' ) ? awd_seo_description( $post->ID ) : wp_trim_words( wp_strip_all_tags( $post->post_excerpt ? $post->post_excerpt : $post->post_content ), 40, '…' ),
 	);
 	if ( $img ) {
 		$data['image'] = $img;
@@ -367,12 +367,31 @@ add_action( 'wp_head', function () {
 	} elseif ( 'course' === $type ) {
 		$data['provider'] = array( '@type' => 'Organization', 'name' => get_the_author_meta( 'display_name', $post->post_author ) );
 	} elseif ( $loc ) {
-		$data['address'] = array( '@type' => 'PostalAddress', 'addressLocality' => $loc );
+		$pl              = function_exists( 'awd_seo_place' ) ? awd_seo_place( $post->ID ) : array( 'town' => $loc );
+		$country         = trim( (string) substr( strrchr( ',' . $loc, ',' ), 1 ) );
+		$country         = preg_match( '/^(ireland|united kingdom|uk|england|scotland|wales|northern ireland|malta|usa|united states|canada|gibraltar|isle of man|jersey|guernsey)$/i', $country ) ? $country : '';
+		$data['address'] = array_filter( array( '@type' => 'PostalAddress', 'addressLocality' => $pl['town'] ? $pl['town'] : $loc, 'addressRegion' => $pl['county'] ?? '', 'addressCountry' => $country ) );
+		$lat = (string) get_post_meta( $post->ID, '_awd_lat', true );
+		$lng = (string) get_post_meta( $post->ID, '_awd_lng', true );
+		if ( '' !== $lat && '' !== $lng ) {
+			$data['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng );
+		}
+		if ( awd_meta( $post->ID, 'phone' ) ) {
+			$data['telephone'] = awd_meta( $post->ID, 'phone' );
+		}
+		if ( awd_meta( $post->ID, 'hours' ) ) {
+			$data['openingHours'] = awd_meta( $post->ID, 'hours' );
+		}
 	}
 	if ( awd_meta( $post->ID, 'fee' ) && in_array( $type, array( 'practitioner', 'centre', 'shop', 'venue' ), true ) ) {
 		$data['priceRange'] = awd_meta( $post->ID, 'fee' );
 	}
 	$same = array_values( awd_social_links( (int) $post->post_author ) );
+	foreach ( array( 'facebook', 'instagram', 'linkedin', 'youtube', 'tiktok', 'x' ) as $awd_net ) {
+		if ( awd_meta( $post->ID, $awd_net ) && ! in_array( awd_meta( $post->ID, $awd_net ), $same, true ) ) {
+			$same[] = awd_meta( $post->ID, $awd_net );
+		}
+	}
 	if ( awd_meta( $post->ID, 'website' ) ) {
 		array_unshift( $same, awd_meta( $post->ID, 'website' ) );
 	}

@@ -506,3 +506,125 @@ add_filter( 'the_content', function ( $content ) {
 	}
 	return $content . $add . $credit . '<style>.awd-guide-h{margin:26px 0 8px;font-size:19px;color:#1d1537}.awd-guide-tip{background:#f7f2ff;border-radius:10px;padding:10px 14px;font-size:15px}.awd-guide-more{font-weight:600;color:#5b2bb5;text-decoration:none}</style>';
 }, 20 );
+
+/* ------------------------------------------------------------------ *
+ * 1.9.7: SEO for listings – clean place names, natural titles and
+ * descriptions (Rank Math), richer LocalBusiness schema.
+ * Applies to unclaimed listings and to any listing still using the
+ * auto-generated Rank Math text; owners' own SEO text is kept.
+ * ------------------------------------------------------------------ */
+function awd_seo_place( $id ) {
+	$loc   = html_entity_decode( (string) get_post_meta( $id, '_awenly_location', true ), ENT_QUOTES );
+	$parts = array_values( array_filter( array_map( 'trim', explode( ',', $loc ) ) ) );
+	$countries = '/^(ireland|united kingdom|uk|england|scotland|wales|northern ireland|malta|usa|united states|canada|gibraltar|isle of man|jersey|guernsey)$/i';
+	$parts = array_values( array_filter( $parts, function ( $p ) use ( $countries ) {
+		return ! preg_match( $countries, $p ) && ! preg_match( '/^[A-Z]\d{2}\s?[A-Z0-9]{4}$/i', $p ) && ! preg_match( '/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i', $p ) && ! preg_match( '/^\d/', $p );
+	} ) );
+	if ( ! $parts ) {
+		return array( 'town' => '', 'full' => '' );
+	}
+	$county = '';
+	foreach ( $parts as $i => $p ) {
+		if ( preg_match( '/^(co\.?|county)\s+/i', $p ) ) {
+			$county = preg_replace( '/^county\s+/i', 'Co. ', $p );
+			unset( $parts[ $i ] );
+		}
+	}
+	$parts = array_values( $parts );
+	$town  = $parts ? end( $parts ) : '';
+	if ( $county && $town && false !== stripos( $county, $town ) ) {
+		$county = '';
+	}
+	return array( 'town' => $town, 'county' => $county, 'full' => trim( $town . ( $county ? ', ' . $county : '' ), ', ' ) );
+}
+
+function awd_seo_auto( $id ) {
+	if ( get_post_meta( $id, '_awd_unclaimed', true ) ) {
+		return true;
+	}
+	$d = (string) get_post_meta( $id, 'rank_math_description', true );
+	return '' === $d || ( false !== strpos( $d, ' offers ' ) && false !== strpos( $d, 'Details on' ) );
+}
+
+function awd_seo_category( $id ) {
+	$terms = wp_get_object_terms( $id, AWD_TAX );
+	return ( ! is_wp_error( $terms ) && $terms ) ? html_entity_decode( $terms[0]->name, ENT_QUOTES ) : __( 'Holistic therapies', 'awenly-directory' );
+}
+
+function awd_seo_title( $id ) {
+	$name  = html_entity_decode( get_the_title( $id ), ENT_QUOTES );
+	$cat   = awd_seo_category( $id );
+	$place = awd_seo_place( $id );
+	$t     = $name . ' – ' . $cat . ( $place['full'] ? ' in ' . $place['full'] : '' );
+	if ( mb_strlen( $t ) > 62 && $place['town'] ) {
+		$t = $name . ' – ' . $cat . ' in ' . $place['town'];
+	}
+	if ( mb_strlen( $t ) > 62 ) {
+		$t = $name . ( $place['town'] ? ', ' . $place['town'] : '' );
+	}
+	if ( mb_strlen( $t . ' | ' . get_bloginfo( 'name' ) ) <= 65 ) {
+		$t .= ' | ' . get_bloginfo( 'name' );
+	}
+	return $t;
+}
+
+function awd_seo_description( $id ) {
+	$post  = get_post( $id );
+	$name  = html_entity_decode( get_the_title( $id ), ENT_QUOTES );
+	$cat   = strtolower( awd_seo_category( $id ) );
+	$place = awd_seo_place( $id );
+	$where = $place['full'] ? ' in ' . $place['full'] : '';
+	$snip  = '';
+	if ( $post && preg_match( '#From their website:</strong>\s*“([^”]+)”#u', $post->post_content, $m ) ) {
+		$snip = html_entity_decode( $m[1], ENT_QUOTES );
+	} elseif ( $post && ! get_post_meta( $id, '_awd_unclaimed', true ) ) {
+		$snip = wp_strip_all_tags( $post->post_excerpt ? $post->post_excerpt : $post->post_content );
+	}
+	$lead = $name . ' – ' . $cat . $where . '.';
+	if ( $snip ) {
+		$d = trim( preg_replace( '/\s+/', ' ', $lead . ' ' . $snip ) );
+	} else {
+		$site = get_bloginfo( 'name' );
+		$d    = '';
+		foreach ( array(
+			' Contact details, website, opening times and more ' . $cat . ( $place['town'] ? ' near ' . $place['town'] : '' ) . ' on ' . $site . '.',
+			' Contact details, website and more ' . $cat . ( $place['town'] ? ' near ' . $place['town'] : '' ) . ' on ' . $site . '.',
+			' Contact details, website and opening times on ' . $site . '.',
+			' Details on ' . $site . '.',
+		) as $tail ) {
+			$d = trim( preg_replace( '/\s+/', ' ', $lead . $tail ) );
+			if ( mb_strlen( $d ) <= 158 ) {
+				break;
+			}
+		}
+	}
+	if ( mb_strlen( $d ) > 158 ) {
+		$d = rtrim( mb_substr( $d, 0, 155 ), " ,.;:–-" ) . '…';
+	}
+	return $d;
+}
+
+add_filter( 'rank_math/frontend/title', function ( $title ) {
+	if ( is_singular( AWD_CPT ) && awd_seo_auto( get_queried_object_id() ) ) {
+		return awd_seo_title( get_queried_object_id() );
+	}
+	return $title;
+}, 20 );
+
+add_filter( 'rank_math/frontend/description', function ( $desc ) {
+	if ( is_singular( AWD_CPT ) && awd_seo_auto( get_queried_object_id() ) ) {
+		return awd_seo_description( get_queried_object_id() );
+	}
+	return $desc;
+}, 20 );
+
+foreach ( array( 'rank_math/opengraph/facebook/og_title', 'rank_math/opengraph/twitter/twitter_title' ) as $awd_hook ) {
+	add_filter( $awd_hook, function ( $t ) {
+		return ( is_singular( AWD_CPT ) && awd_seo_auto( get_queried_object_id() ) ) ? awd_seo_title( get_queried_object_id() ) : $t;
+	}, 20 );
+}
+foreach ( array( 'rank_math/opengraph/facebook/og_description', 'rank_math/opengraph/twitter/twitter_description' ) as $awd_hook ) {
+	add_filter( $awd_hook, function ( $d ) {
+		return ( is_singular( AWD_CPT ) && awd_seo_auto( get_queried_object_id() ) ) ? awd_seo_description( get_queried_object_id() ) : $d;
+	}, 20 );
+}
