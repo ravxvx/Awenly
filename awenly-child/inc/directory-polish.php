@@ -117,6 +117,7 @@ add_action( 'wp_footer', function () {
 					Object.keys(REG).forEach(function (k) {
 						var n = REG[k].b ? pts.filter(function (p) { return inside(p, REG[k].b); }).length : pts.length;
 						if (REG[k].b && !n) { return; }
+						if (k === 'eu' && n === pts.filter(function (p) { return inside(p, REG.uk.b); }).length) { return; }
 						var b = document.createElement('button');
 						b.type = 'button'; b.dataset.r = k;
 						b.innerHTML = REG[k].label + ' <span>' + n + '</span>';

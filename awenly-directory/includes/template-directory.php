@@ -64,7 +64,8 @@ get_header();
 	<section class="awd-container awd-results">
 		<?php
 		if ( $q->have_posts() ) {
-			$all_ids = awd_query( $filters, 1, array( 'posts_per_page' => 300, 'fields' => 'ids', 'no_found_rows' => true ) )->posts;
+			$all_ids = awd_query( $filters, 1, array( 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) )->posts;
+			update_meta_cache( 'post', $all_ids );
 			awd_render_map( awd_map_points( $all_ids ), 'awd-map--directory' );
 		}
 		?>
