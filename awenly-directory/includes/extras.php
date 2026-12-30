@@ -494,7 +494,10 @@ add_filter( 'the_content', function ( $content ) {
 	$cat   = $term ? $term->name : __( 'Holistic therapies', 'awenly-directory' );
 	$loc   = (string) get_post_meta( $id, '_awenly_location', true );
 	$town  = trim( strtok( $loc, ',' ) );
-	$more  = add_query_arg( array_filter( array( 'specialty' => $term ? $term->slug : '', 'location' => $town ) ), awd_directory_url() );
+	$place = function_exists( 'awd_seo_place' ) ? awd_seo_place( $id ) : array( 'town' => $town );
+	$town  = $place['town'] ? $place['town'] : $town;
+	$more  = ( $term && function_exists( 'awd_find_url_for' ) ) ? awd_find_url_for( $term->slug, $town ) : '';
+	$more  = $more ? $more : add_query_arg( array_filter( array( 'specialty' => $term ? $term->slug : '', 'location' => $town ) ), awd_directory_url() );
 	$add   = '<h3 class="awd-guide-h">' . esc_html( sprintf( __( 'About %s', 'awenly-directory' ), $cat ) ) . '</h3>'
 		. '<p>' . esc_html( awd_category_guide( $cat ) ) . '</p>'
 		. '<p class="awd-guide-tip"><strong>' . esc_html__( 'Before you book:', 'awenly-directory' ) . '</strong> ' . esc_html__( 'check the latest times, prices and availability on their website or by contacting them directly.', 'awenly-directory' ) . '</p>'
@@ -524,6 +527,15 @@ function awd_seo_place( $id ) {
 		return array( 'town' => '', 'full' => '' );
 	}
 	$county = '';
+	// US states / Canadian provinces (name or code, optionally with ZIP): town is the part before.
+	$regions = '/^((?i:alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia|ontario|quebec|british columbia|alberta|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland and labrador|prince edward island)|[A-Z]{2})(\s+[A-Z0-9]{3,5}(-\d{4})?(\s?[A-Z0-9]{3})?)?$/';
+	$last    = end( $parts );
+	if ( count( $parts ) > 1 && preg_match( $regions, $last ) && ! preg_match( '/^(co\.?|county)\s/i', $last ) ) {
+		$county = preg_replace( '/\s+[A-Z0-9]{3,5}(-\d{4})?(\s?[A-Z0-9]{3})?$/', '', $last );
+		array_pop( $parts );
+		$town = end( $parts );
+		return array( 'town' => $town, 'county' => $county, 'full' => $town . ', ' . $county );
+	}
 	foreach ( $parts as $i => $p ) {
 		if ( preg_match( '/^(co\.?|county)\s+/i', $p ) ) {
 			$county = preg_replace( '/^county\s+/i', 'Co. ', $p );
@@ -532,6 +544,7 @@ function awd_seo_place( $id ) {
 	}
 	$parts = array_values( $parts );
 	$town  = $parts ? end( $parts ) : '';
+	$town  = preg_replace( '/^(Dublin)\s+\d{1,2}[Ww]?$/', '$1', $town );
 	if ( $county && $town && false !== stripos( $county, $town ) ) {
 		$county = '';
 	}

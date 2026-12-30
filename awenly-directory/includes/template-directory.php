@@ -104,6 +104,7 @@ get_header();
 			</div>
 			<a class="awd-btn" href="<?php echo esc_url( awd_practice_url() ); ?>"><?php esc_html_e( 'Add your listing — free', 'awenly-directory' ); ?></a>
 		</aside>
+		<?php do_action( 'awd_after_directory_results' ); ?>
 	</section>
 </div>
 <?php
