@@ -377,19 +377,19 @@ function awd_render_event_form( $listing ) {
 }
 
 
-// 1.8.8: the directory page (list, map pins and region counts) is cached by
-// LiteSpeed; refresh it once per request whenever a listing is added, changed
-// or removed, so new listings show up straight away.
+// 1.9.1: refresh only the directory page (not the whole cache), at most every 10 minutes.
 add_action( 'transition_post_status', function ( $new, $old, $post ) {
 	if ( AWD_CPT !== $post->post_type || ( 'publish' !== $new && 'publish' !== $old ) ) {
 		return;
 	}
-	if ( ! did_action( 'awd_purge_queued' ) ) {
-		do_action( 'awd_purge_queued' );
-		add_action( 'shutdown', function () {
-			do_action( 'litespeed_purge_all' );
-		} );
+	if ( get_transient( 'awd_dir_purged' ) ) {
+		return;
 	}
+	set_transient( 'awd_dir_purged', 1, 10 * MINUTE_IN_SECONDS );
+	add_action( 'shutdown', function () {
+		$page = function_exists( 'awd_directory_url' ) ? awd_directory_url() : home_url( '/practitioners/' );
+		do_action( 'litespeed_purge_url', $page );
+	} );
 }, 10, 3 );
 
 
