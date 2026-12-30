@@ -23,6 +23,9 @@ add_filter( 'the_content', function ( $content ) {
 	$email  = 'awenlycircle@gmail.com';
 	$url    = get_permalink( $id );
 	$claim  = 'mailto:' . $email . '?subject=' . rawurlencode( 'Claim listing: ' . $name ) . '&body=' . rawurlencode( "Hi Awenly Circle,\n\nI manage \"{$name}\" and would like to claim this listing:\n{$url}\n\nMy name:\nMy role:\nBusiness email / website:\n\nThanks!" );
+	if ( function_exists( 'ssm_ca_url' ) ) {
+		$claim = ssm_ca_url( array( 'ssm_claim' => 'start', 'l' => $id ) );
+	}
 	$remove = 'mailto:' . $email . '?subject=' . rawurlencode( 'Remove listing: ' . $name ) . '&body=' . rawurlencode( "Please remove this listing:\n{$url}\n" );
 	$web    = (string) get_post_meta( $id, '_awenly_website', true );
 	if ( $web ) {
