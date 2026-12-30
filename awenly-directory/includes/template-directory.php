@@ -64,9 +64,15 @@ get_header();
 	<section class="awd-container awd-results">
 		<?php
 		if ( $q->have_posts() ) {
-			$all_ids = awd_query( $filters, 1, array( 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) )->posts;
-			update_meta_cache( 'post', $all_ids );
-			awd_render_map( awd_map_points( $all_ids ), 'awd-map--directory' );
+			$pkey   = 'awd_pts_' . md5( wp_json_encode( $filters ) . get_option( 'awd_pts_ver', 1 ) );
+			$points = get_transient( $pkey );
+			if ( false === $points ) {
+				$all_ids = awd_query( $filters, 1, array( 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) )->posts;
+				update_meta_cache( 'post', $all_ids );
+				$points = awd_map_points( $all_ids );
+				set_transient( $pkey, $points, 15 * MINUTE_IN_SECONDS );
+			}
+			awd_render_map( $points, 'awd-map--directory' );
 		}
 		?>
 		<?php if ( $q->have_posts() ) : ?>

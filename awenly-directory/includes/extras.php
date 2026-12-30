@@ -382,6 +382,7 @@ add_action( 'transition_post_status', function ( $new, $old, $post ) {
 	if ( AWD_CPT !== $post->post_type || ( 'publish' !== $new && 'publish' !== $old ) ) {
 		return;
 	}
+	update_option( 'awd_pts_ver', time(), false );
 	if ( get_transient( 'awd_dir_purged' ) ) {
 		return;
 	}
